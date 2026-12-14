@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Gate autonomy on active control, advancing simulation time, or a valid map."""
+
+import argparse
+import time
+
+import rclpy
+from controller_manager_msgs.srv import ListControllers
+from nav_msgs.msg import OccupancyGrid
+from rclpy.qos import DurabilityPolicy, QoSProfile
+from rosgraph_msgs.msg import Clock
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("stage", choices=["control", "map"])
+    args, ros_args = parser.parse_known_args()
+    rclpy.init(args=ros_args)
+    node = rclpy.create_node(f"wait_for_{args.stage}")
+    deadline = time.monotonic() + 40
+    ready = False
+
+    try:
+        if args.stage == "map":
+            def on_map(message):
+                nonlocal ready
+                ready = message.info.width > 0 and message.info.height > 0
+
+            node.create_subscription(
+                OccupancyGrid, "map", on_map,
+                QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL),
+            )
+            while rclpy.ok() and not ready and time.monotonic() < deadline:
+                rclpy.spin_once(node, timeout_sec=0.2)
+        else:
+            sim_time = 0
+
+            def on_clock(message):
+                nonlocal sim_time
+                sim_time = message.clock.sec * 1_000_000_000 + message.clock.nanosec
+
+            node.create_subscription(Clock, "/clock", on_clock, 1)
+            client = node.create_client(ListControllers, "controller_manager/list_controllers")
+            while rclpy.ok() and not ready and time.monotonic() < deadline:
+                rclpy.spin_once(node, timeout_sec=0.2)
+                if sim_time <= 0 or not client.service_is_ready():
+                    continue
+                future = client.call_async(ListControllers.Request())
+                rclpy.spin_until_future_complete(node, future, timeout_sec=1)
+                if future.done() and future.result() is not None:
+                    active = {c.name for c in future.result().controller if c.state == "active"}
+                    ready = {"drive", "joint_state_broadcaster"} <= active
+                else:
+                    client.remove_pending_request(future)
+        if not ready:
+            raise SystemExit(f"Timed out waiting for {args.stage}")
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
+
+
+if __name__ == "__main__":
+    main()

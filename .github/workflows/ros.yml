@@ -1,0 +1,38 @@
+name: ROS 2 Jazzy
+
+on: [push, pull_request]
+
+jobs:
+  headless:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Colcon build and installed variant tests
+        run: |
+          docker build -f docker/Dockerfile --target build -t dieter-ci-build .
+          docker run --rm dieter-ci-build bash -c '
+            set -e
+            source /opt/ros/jazzy/setup.bash
+            source /opt/dieter_ws/setup.bash
+            colcon test --merge-install --install-base /opt/dieter_ws
+            colcon test-result --verbose'
+      - name: Installed headless motion
+        run: |
+          DIETER_FACE_PLATE=blank docker compose -f docker/compose.yml up -d --build --scale rosboard=0
+          docker compose -f docker/compose.yml exec -T robot bash -c '
+            source /opt/ros/jazzy/setup.bash
+            source /opt/dieter_ws/setup.bash
+            cd /
+            ros2 run dieter_bringup_sim wait_ready control'
+          for check in ros_motion ros_turn ros_watchdog; do
+            docker compose -f docker/compose.yml exec -T robot bash -c '
+              source /opt/ros/jazzy/setup.bash
+              source /opt/dieter_ws/setup.bash
+              exec /opt/dieter/bin/python -' < "checks/$check.py"
+          done
+      - name: Collect logs
+        if: always()
+        run: |
+          docker compose -f docker/compose.yml logs --no-color robot
+          docker compose -f docker/compose.yml down --remove-orphans

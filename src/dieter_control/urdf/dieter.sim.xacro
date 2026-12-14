@@ -1,0 +1,25 @@
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="wheel_interfaces.xacro"/>
+  <xacro:macro name="dieter_sim_control" params="drive_mode">
+    <ros2_control name="DieterSim" type="system">
+      <hardware>
+        <plugin>joint_state_topic_hardware_interface/JointStateTopicSystem</plugin>
+        <param name="joint_commands_topic">robot_joint_commands</param>
+        <param name="joint_states_topic">robot_joint_states</param>
+        <param name="trigger_joint_command_threshold">-1</param>
+      </hardware>
+      <xacro:if value="${drive_mode == '2wd'}">
+        <xacro:wheel_interface name="left_fork_joint" driven="false"/>
+        <xacro:wheel_interface name="left_caster_joint" driven="false"/>
+        <xacro:wheel_interface name="right_fork_joint" driven="false"/>
+        <xacro:wheel_interface name="right_caster_joint" driven="false"/>
+      </xacro:if>
+      <xacro:wheel_interface name="front_left_wheel_joint" driven="true"/>
+      <xacro:wheel_interface name="front_right_wheel_joint" driven="true"/>
+      <xacro:if value="${drive_mode == '4wd'}">
+        <xacro:wheel_interface name="rear_left_wheel_joint" driven="true"/>
+        <xacro:wheel_interface name="rear_right_wheel_joint" driven="true"/>
+      </xacro:if>
+    </ros2_control>
+  </xacro:macro>
+</robot>

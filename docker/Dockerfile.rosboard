@@ -13,4 +13,4 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=source /opt/rosboard /opt/rosboard
 WORKDIR /opt/rosboard
-CMD ["python3", "run", "--ros-args", "-p", "title:=dieter"]
+CMD ["python3", "run", "--ros-args", "-p", "title:=dieter", "-p", "use_sim_time:=true"]

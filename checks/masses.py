@@ -1,11 +1,12 @@
+from pathlib import Path
 """Cross-check source volume, Xacro and MJCF masses for every configuration."""
 
 import json
 from itertools import product
 
-from dieter_sim.model import ROOT, compile_model, config, robot
+from dieter_sim.model import compile_model, config, robot
 
-source = json.loads((ROOT.parent / "docs/aluminium.json").read_text())
+source = json.loads((Path(__file__).resolve().parents[1] / "docs/aluminium.json").read_text())
 assert len(source["mm3"]) == 9
 al = sum(source["mm3"].values()) * 2700e-9
 assert abs(al - source["mass"]) < 1e-8

@@ -1,17 +1,28 @@
-FROM ros:jazzy-ros-core AS core
+FROM ros:jazzy-ros-core AS dependencies
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3-venv python3-yaml libgl1 libglfw3 libosmesa6 ros-jazzy-xacro \
-    ros-jazzy-robot-state-publisher ros-jazzy-controller-manager \
-    ros-jazzy-joint-state-broadcaster ros-jazzy-diff-drive-controller \
-    ros-jazzy-joint-state-topic-hardware-interface && rm -rf /var/lib/apt/lists/*
-RUN python3 -m venv --system-site-packages /opt/dieter && /opt/dieter/bin/pip install --no-cache-dir mujoco==3.13.0 numpy==1.26.4
+    python3-colcon-common-extensions python3-rosdep python3-venv \
+    ros-jazzy-ament-cmake ros-jazzy-ament-cmake-python \
+    libgl1 libglfw3 libosmesa6 && rm -rf /var/lib/apt/lists/*
+RUN python3 -m venv --system-site-packages /opt/dieter \
+    && /opt/dieter/bin/pip install --no-cache-dir mujoco==3.13.0 numpy==1.26.4
+ENV PATH=/opt/dieter/bin:$PATH MUJOCO_GL=osmesa
+WORKDIR /workspace
+COPY src src
+RUN if [[ ! -e /etc/ros/rosdep/sources.list.d/20-default.list ]]; then rosdep init; fi \
+    && rosdep update --rosdistro jazzy \
+    && apt-get update \
+    && rosdep install --rosdistro jazzy --from-paths src --ignore-src -r -y \
+       --skip-keys "rviz2 joint_state_publisher_gui" \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM dependencies AS build
+RUN apt-get update && apt-get install -y --no-install-recommends make && rm -rf /var/lib/apt/lists/*
+RUN source /opt/ros/jazzy/setup.bash && colcon build --merge-install --install-base /opt/dieter_ws --cmake-args -DPython3_EXECUTABLE=/opt/dieter/bin/python
+
+FROM dependencies AS runtime
+COPY --from=build /opt/dieter_ws /opt/dieter_ws
+COPY docker/robot-entrypoint.sh /opt/dieter-entrypoint
 WORKDIR /robot
-ENV PYTHONPATH=/robot/src MUJOCO_GL=osmesa
-CMD ["/opt/dieter/bin/python","-m","dieter_sim.run"]
-FROM core AS navigation
-RUN apt-get update && apt-get install -y --no-install-recommends ros-jazzy-nav2-bringup ros-jazzy-slam-toolbox && rm -rf /var/lib/apt/lists/*
-COPY src src
-COPY tools tools
-FROM core AS runtime
-COPY src src
-COPY tools tools
+RUN rm -rf /workspace/src
+CMD ["/opt/dieter-entrypoint"]

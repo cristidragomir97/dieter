@@ -1,0 +1,5 @@
+<robot name="dieter" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find dieter_description)/urdf/robot.urdf.xacro"/>
+  <xacro:include filename="$(find dieter_control)/urdf/dieter.sim.xacro"/>
+  <xacro:dieter_sim_control drive_mode="$(arg drive_mode)"/>
+</robot>
