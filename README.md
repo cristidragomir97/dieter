@@ -1,6 +1,14 @@
 # dieter
 
-An open, modular mobile robotics platform. This standalone simulation uses ROS 2 Jazzy, ros2_control, MuJoCo and a native macOS viewer. The default is the unshrouded graphite DDSM115 with two driven wheels, rear casters and the Luxonis fascia.
+An open, modular mobile robotics platform.
+
+![Graphite dieter with DDSM115 hub motors, rear casters, LiDAR and a Luxonis camera fascia](docs/media/dieter-115-2wd.png)
+
+The default build pairs two DDSM115 hub motors with rear casters. The same aluminium chassis supports [six drivetrains](#choose-a-drivetrain) and two interchangeable front plates.
+
+Run ROS 2 Jazzy, ros2_control and MuJoCo in Docker and follow the robot in a native macOS viewer.
+
+[Quick start](#start-on-macos) · [Flagship views](#around-the-flagship) · [Mass estimates](docs/masses.md) · [Mapping and navigation](#optional-mapping-and-navigation)
 
 ## Start on macOS
 
@@ -12,6 +20,12 @@ mac/mujoco-viewer.sh
 ```
 
 The first viewer launch installs its pinned Python dependencies into .venv. The Mac compiles the visual model locally and receives positions from the container on 127.0.0.1 port 9831. The viewer follows the base. Close it and relaunch after changing variants. The container owns the simulation. No ROS installation is needed on the Mac.
+
+## Choose a drivetrain
+
+The left column shows differential drive with rear casters. The right column shows four driven wheels with skid steering. All six renders show the Luxonis fascia. Choose `blank` to omit the camera and keep LiDAR.
+
+![DDSM115, DDSM210 and DDSM315 from top to bottom, each shown in 2WD and 4WD](docs/media/drivetrains.jpg)
 
 To choose a different build, set the three environment variables or copy .env.example to docker/.env and edit it. For a different port, export DIETER_PORT in the viewer shell too.
 
@@ -34,6 +48,12 @@ The simulation accepts geometry_msgs/msg/TwistStamped on /cmd_vel. A short forwa
 The topic-based ros2_control hardware plugin forwards wheel velocities to MuJoCo. The joint state broadcaster publishes /joint_states. The differential drive controller uses the actual wheel positions in each variant. /odom is encoder odometry in the basic profile. /ground_truth reports the simulated chassis pose in world coordinates. Expect wheel slip and significant odometry error on skid turns. Avoid using the simulated speed or force as a hardware specification.
 
 The room is a 6 m test enclosure with two obstacles. /scan supplies 360 horizontal rays at a nominal 10 Hz. The Luxonis variant adds a separate demand-driven renderer for /camera/color/image_raw, /camera/depth/image_raw and /camera/color/camera_info. It uses a provisional 320 × 240 pinhole projection. The blank version omits the camera.
+
+## Around the flagship
+
+The top view shows the ORP mounting grid. The underside view shows where the drive wheels and swivelling casters attach to the open frame.
+
+![DDSM115 2WD in six views, including the front camera openings, rear casters, perforated deck and underside](docs/media/flagship-views.jpg)
 
 ## Source and validation
 
