@@ -21,21 +21,33 @@ The default build uses two DDSM115 hub motors and rear casters. Four-wheel drive
 
 ## Get started
 
-Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and [`uv`](https://docs.astral.sh/uv/), make sure Docker is running, then launch the project from the repository folder:
+On Ubuntu 24.04 with ROS 2 Jazzy, install the workspace dependencies and build from the repository root. MuJoCo and NumPy are pinned separately from ROS dependencies.
 
 ```sh
-./dieter.py
+source /opt/ros/jazzy/setup.bash
+sudo apt install libosmesa6 libglfw3 python3-venv
+rosdep install --from-paths src --ignore-src -r -y
+python3 -m venv --system-site-packages .venv
+source .venv/bin/activate
+python -m pip install mujoco==3.13.0 numpy==1.26.4
+colcon build --cmake-args -DPython3_EXECUTABLE="$VIRTUAL_ENV/bin/python"
+source install/setup.bash
+ros2 launch dieter_bringup_sim robot.launch.py
 ```
 
-Choose **Configure and start** to select a motor family, drivetrain and front plate. The menu starts the simulation and native viewer, opens ROSboard, launches keyboard driving, or stops the stack.
+The default is DDSM115, 2WD and Luxonis. Add `headless:=false` on a Linux desktop to open the native MuJoCo viewer. To inspect the Xacro in RViz without running physics, use `ros2 launch dieter_description display.launch.py`.
 
-On first use, the viewer creates a local `.venv` and installs its pinned dependencies. The Mac viewer connects to the simulation in Docker over `127.0.0.1:9831` and follows the robot as it drives. No ROS installation is needed on macOS.
+### Docker and macOS
 
-For a headless run or command-line options:
+Install Docker Desktop and run `./dieter.py` from the repository. **Configure and start** opens the motor, drivetrain and front plate menu. The launcher can start keyboard driving or open ROSboard at [http://127.0.0.1:8888](http://127.0.0.1:8888).
+
+On an Apple Silicon Mac, install `uv` to use the optional native viewer. It opens a read-only mirror using the model and state sent by Linux. Closing the window leaves physics running. The Mac viewer currently uses an opt-in adapter under `mac/`; the separate compatibility project has its own release criteria. Run `./dieter.py start --headless` to run the Linux stack and ROSboard alone.
 
 ```sh
-./dieter.py start --headless
-./dieter.py --help
+docker compose -f docker/compose.yml up -d --build
+# Optional host viewer service
+docker compose -f docker/compose.yml -f docker/compose.mac.yml up -d host-viewer
+mac/mujoco-viewer.sh
 ```
 
 ## Choose your build
@@ -72,7 +84,7 @@ Open a second terminal and run:
 ./tools/drive.sh
 ```
 
-Use **W/S** to drive, **A/D** to turn, **Space** to stop and **Q** to quit. The arrow keys work too. Keep the drive terminal focused while using the controls. Avoid manual driving while a navigation goal is active.
+Use **W/S** to drive, **A/D** to turn, **Space** to stop and **Q** to quit. The arrow keys work too. Keep the drive terminal focused while using the controls. Use keyboard driving in the basic profile. The navigation profile gives Nav2 exclusive drive control.
 
 ROSboard is available at [http://127.0.0.1:8888](http://127.0.0.1:8888). Use it to inspect `/scan`, `/odom` and `/joint_states`; the Luxonis configuration also publishes camera topics. If port 8888 is already in use, set `DIETER_ROSBOARD_PORT` to another port.
 
@@ -84,32 +96,35 @@ The DDSM115 2WD build is the default starting point. Its top view shows the ORP 
 
 ## Optional mapping and navigation
 
-An optional profile adds SLAM Toolbox and Nav2 for a LiDAR mapping and navigation demo:
+SLAM Toolbox builds a fresh 2D map from LiDAR with either front plate. Add Nav2 when you want to send goals. The demo below explicitly uses simulated ground truth for local odometry. Normal bringup uses measured wheel feedback, with expected skid drift on four fixed wheels.
+
+```sh
+ros2 launch dieter_bringup_sim robot.launch.py slam:=true nav:=true odometry:=ground_truth
+```
+
+In Docker, the equivalent demo is:
 
 ```sh
 docker compose -f docker/compose.yml -f docker/compose.nav.yml up -d --build
-mac/mujoco-viewer.sh
 ```
 
-The demo creates a fresh map from `/scan`. It uses simulated pose odometry for mapping and keeps wheel odometry available on `/wheel_odom` so skid drift is visible. The Luxonis camera stream is independent of SLAM. This simulation is for development and exploration, not a measure of real-world localisation accuracy.
-
-After the lifecycle manager reports active nodes, send a short goal:
+Once Nav2 is active, send a short goal from a sourced ROS shell, or run the command inside the robot service with `docker compose -f docker/compose.yml exec robot ros2 action send_goal …`.
 
 ```sh
-docker compose -f docker/compose.yml exec robot bash -c 'source /opt/ros/jazzy/setup.bash; ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose "{pose: {header: {frame_id: map}, pose: {position: {x: 0.6}, orientation: {w: 1.0}}}}"'
+ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose   '{pose: {header: {frame_id: map}, pose: {position: {x: 0.6}, orientation: {w: 1.0}}}}'
 ```
 
-Stop both profiles with:
-
-```sh
-docker compose -f docker/compose.yml -f docker/compose.nav.yml down
-```
+`/wheel_odom` exposes the raw wheel estimate in this demo. Stop the Docker stack with `./dieter.py stop`.
 
 ## Under the hood
 
-- **Robot description:** `src/dieter_description` contains the configurable description, meshes and RViz display launch. In a sourced ROS 2 Jazzy workspace, run `ros2 launch dieter_description display.launch.py`.
-- **Control and simulation:** `src/dieter_control` builds the hardware interfaces and controller settings from the expanded robot. `src/dieter_sim` builds the MuJoCo model, advances the physics and supplies simulated sensors.
-- **Sensors and test world:** the enclosed demo world includes two obstacles and a 360-ray LiDAR scan. The Luxonis variant adds a demand-driven 320 × 240 camera renderer.
-- **Masses:** [Motor and chassis mass estimates](docs/masses.md) explain the sources and assumptions.
+| Package | Owns |
+|---|---|
+| `dieter_description` | Physical Xacro, meshes, frame tree and RViz display |
+| `dieter_control` | ros2_control hardware interfaces and geometry-derived controller settings |
+| `dieter_sim` | MuJoCo physics, simulation clock, LiDAR, RGB-D and native Linux viewer |
+| `dieter_slam` | SLAM Toolbox mapping configuration and launch |
+| `dieter_nav` | Nav2 configuration and launch |
+| `dieter_bringup_sim` | Shared robot description, launch composition and readiness |
 
-The model uses approximate collision shapes, simplified tyre contact and no physical motor driver. Its simulated speed, traction and runtime are not hardware specifications. See the [mass notes](docs/masses.md) for what is estimated and what still needs measurement.
+The model uses approximate collision shapes and uncalibrated tyre contact. The [mass notes](docs/masses.md) distinguish component data from estimates. See the [migration report](docs/ros-migration.md) for interfaces, test evidence and qualification limits.

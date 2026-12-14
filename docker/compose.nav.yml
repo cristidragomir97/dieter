@@ -1,9 +1,4 @@
 services:
   robot:
-    image: dieter-navigation:local
-    build:
-      target: navigation
-    volumes:
-      - ../src:/robot/src:ro
     environment:
       DIETER_NAV: "1"

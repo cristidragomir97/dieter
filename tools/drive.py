@@ -3,6 +3,7 @@ import curses
 import time
 import rclpy
 from geometry_msgs.msg import TwistStamped
+from rclpy.parameter import Parameter
 
 
 def drive(screen):
@@ -17,6 +18,7 @@ def drive(screen):
     speed = turn = 0.
     try:
         while rclpy.ok():
+            rclpy.spin_once(node, timeout_sec=0)
             key = screen.getch()
             if key in (ord("q"), ord("Q"), 3):
                 break
@@ -43,7 +45,7 @@ def send(speed, turn):
 
 
 rclpy.init()
-node = rclpy.create_node("dieter_keyboard")
+node = rclpy.create_node("dieter_keyboard", parameter_overrides=[Parameter("use_sim_time", value=True)])
 pub = node.create_publisher(TwistStamped, "/cmd_vel", 1)
 try:
     curses.wrapper(drive)

@@ -2,7 +2,7 @@ import itertools
 import subprocess
 import tempfile
 
-from dieter_sim.model import ET, ROOT, compile_model, config, mj, robot
+from dieter_sim.model import ET, compile_model, config, description_share, mj, robot
 from dieter_sim.traction import advance
 
 for args in itertools.product(
@@ -20,7 +20,7 @@ for args in itertools.product(
                 "validate",
                 f.name,
                 "--packages",
-                f"dieter_description={ROOT}/dieter_description",
+                f"dieter_description={description_share()}",
             ],
             check=True,
             stdout=subprocess.DEVNULL,

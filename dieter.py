@@ -82,8 +82,16 @@ def published_port(service, port):
 
 
 def viewer():
-    port = published_port("robot", 9831)
-    run(["mac/mujoco-viewer.sh"], env={**os.environ, "DIETER_PORT": port})
+    container = running_robot()
+    if not container:
+        raise RuntimeError("Start the simulator before opening the viewer.")
+    current = container_environment(container)
+    env = {**os.environ, **{key: current[key] for key in
+           ("DIETER_MOTOR", "DIETER_DRIVE", "DIETER_FACE_PLATE", "ROS_DOMAIN_ID")
+           if key in current}}
+    run([*COMPOSE, "-f", "docker/compose.mac.yml", "up", "-d", "--no-deps", "host-viewer"], env=env)
+    port = published_port("host-viewer", 9831)
+    run(["mac/mujoco-viewer.sh"], env={**env, "DIETER_PORT": port})
 
 
 def dashboard():
@@ -106,20 +114,22 @@ def start(selection=None, headless=False):
     command = list(COMPOSE)
     if current.get("DIETER_NAV") == "1":
         command.extend(["-f", "docker/compose.nav.yml"])
+    open_viewer = not headless and sys.platform == "darwin"
+    if open_viewer:
+        command.extend(["-f", "docker/compose.mac.yml"])
     env = {**os.environ, **(selection or {})}
-    run([*command, "up", "-d"], env=env)
+    run([*command, "up", "-d", "--build", "--remove-orphans"], env=env)
     url = f"http://127.0.0.1:{published_port('rosboard', 8888)}"
     print(f"ROSboard  {url}", flush=True)
-    if not headless and sys.platform == "darwin":
-        port = published_port("robot", 9831)
+    if open_viewer:
+        port = published_port("host-viewer", 9831)
         deadline = time.monotonic() + 20
         while True:
             try:
                 with socket.create_connection(
                     ("127.0.0.1", int(port)), timeout=1
-                ) as conn:
-                    if conn.makefile("rb").readline(2048):
-                        break
+                ):
+                    break
             except OSError:
                 pass
             if time.monotonic() >= deadline:
@@ -177,7 +187,7 @@ def menu():
             elif choice == 4:
                 compose("ps")
             else:
-                compose("down")
+                compose("down", "--remove-orphans")
         except EOFError:
             return
         except KeyboardInterrupt:
@@ -202,7 +212,7 @@ def main():
     actions = {
         None: menu,
         "start": lambda: start(headless=args.headless),
-        "stop": lambda: compose("down"),
+        "stop": lambda: compose("down", "--remove-orphans"),
         "status": lambda: compose("ps"),
         "viewer": viewer,
         "rosboard": dashboard,

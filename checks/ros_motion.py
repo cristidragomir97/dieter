@@ -4,17 +4,18 @@ import time
 
 import rclpy
 from geometry_msgs.msg import TwistStamped
+from rclpy.parameter import Parameter
 from nav_msgs.msg import Odometry
 
 rclpy.init()
-n = rclpy.create_node("dieter_test")
+n = rclpy.create_node("dieter_test", parameter_overrides=[Parameter("use_sim_time", value=True)])
 poses = []
 sub = n.create_subscription(
     Odometry, "/ground_truth", lambda msg: poses.append(msg.pose.pose.position.x), 1
 )
 pub = n.create_publisher(TwistStamped, "/cmd_vel", 1)
 deadline = time.monotonic() + 15
-while not poses or not pub.get_subscription_count():
+while not poses or not pub.get_subscription_count() or not n.get_clock().now().nanoseconds:
     if time.monotonic() > deadline:
         raise TimeoutError("No simulation or command subscriber")
     rclpy.spin_once(n, timeout_sec=0.1)

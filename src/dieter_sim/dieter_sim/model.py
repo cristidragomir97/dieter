@@ -1,13 +1,20 @@
 """Generate the MuJoCo scene directly from the selected Xacro."""
 
 import math
+import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import mujoco as mj
 import xacro
 
-ROOT = Path(__file__).resolve().parents[1]
+def description_share():
+    override = os.environ.get("DIETER_DESCRIPTION_SHARE")
+    if override:
+        return Path(override)
+    from ament_index_python.packages import get_package_share_directory
+
+    return Path(get_package_share_directory("dieter_description"))
 
 
 def config(motor="115", drive="2wd", plate="luxonis"):
@@ -15,7 +22,7 @@ def config(motor="115", drive="2wd", plate="luxonis"):
 
 
 def robot(cfg):
-    path = ROOT / "dieter_description/urdf/robot.urdf.xacro"
+    path = description_share() / "urdf/robot.urdf.xacro"
     return ET.fromstring(xacro.process_file(str(path), mappings=cfg).toxml())
 
 
@@ -23,8 +30,9 @@ def numbers(s):
     return [float(v) for v in s.split()]
 
 
-def scene(cfg, visual=True):
-    urdf = robot(cfg)
+def scene(cfg, visual=True, *, urdf=None):
+    if urdf is None:
+        urdf = robot(cfg)
     el = ET.SubElement
     root = ET.Element("mujoco", model="dieter")
     el(root, "compiler", angle="radian", inertiafromgeom="false")
@@ -124,6 +132,8 @@ def scene(cfg, visual=True):
                         mat.get(k) for k in ["ixx", "iyy", "izz", "ixy", "ixz", "iyz"]
                     ),
                 )
+            if j.get("type") not in {"fixed", "continuous"}:
+                raise ValueError(f"Unsupported joint type: {j.get('type')}")
             if j.get("type") == "continuous":
                 el(
                     body,
@@ -151,6 +161,8 @@ def scene(cfg, visual=True):
                     )
             for c in link.findall("collision"):
                 shape = c.find("geometry")[0]
+                if shape.tag not in {"box", "cylinder"}:
+                    raise ValueError(f"Unsupported collision shape: {shape.tag}")
                 size = (
                     " ".join(str(a / 2) for a in numbers(shape.get("size")))
                     if shape.tag == "box"
@@ -196,9 +208,11 @@ def scene(cfg, visual=True):
                 )
             if visual:
                 for i, v in enumerate(link.findall("visual")):
-                    path = ROOT / v.find("geometry/mesh").get("filename").removeprefix(
-                        "package://"
-                    )
+                    uri = v.find("geometry/mesh").get("filename")
+                    prefix = "package://dieter_description/"
+                    if not uri.startswith(prefix):
+                        raise ValueError(f"Unsupported mesh reference: {uri}")
+                    path = description_share() / uri.removeprefix(prefix)
                     key = n + str(i)
                     el(assets, "mesh", file=str(path), name=key, inertia="shell")
                     el(
@@ -225,5 +239,5 @@ def scene(cfg, visual=True):
     return ET.tostring(root, encoding="unicode")
 
 
-def compile_model(cfg, visual=True):
-    return mj.MjModel.from_xml_string(scene(cfg, visual))
+def compile_model(cfg, visual=True, *, urdf=None):
+    return mj.MjModel.from_xml_string(scene(cfg, visual, urdf=urdf))
