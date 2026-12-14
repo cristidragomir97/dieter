@@ -1,0 +1,4 @@
+mujoco==3.13.0
+numpy==1.26.4
+xacro==2.2.0
+PyYAML>=6

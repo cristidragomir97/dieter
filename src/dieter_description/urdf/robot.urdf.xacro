@@ -1,0 +1,394 @@
+<robot name="dieter" xmlns:xacro="http://www.ros.org/wiki/xacro">
+<xacro:arg name="motor_type" default="115"/>
+<xacro:arg name="drive_mode" default="2wd"/>
+<xacro:arg name="face_plate" default="luxonis"/>
+<xacro:property name="motor" value="${int('$(arg motor_type)')}"/>
+<xacro:property name="drive" value="$(arg drive_mode)"/>
+<xacro:property name="plate" value="$(arg face_plate)"/>
+<xacro:if value="${motor not in [115,210,315] or drive not in ['2wd','4wd'] or plate not in ['blank','luxonis']}">
+  <xacro:invalid_configuration/>
+</xacro:if>
+<xacro:property name="motor_kg" value="${0.765 if motor==115 else (0.260 if motor==210 else 0.349)}"/>
+<xacro:macro name="wheel_inertia" params="m r w">
+  <inertial><mass value="${m}"/>
+    <inertia ixx="${m*(3*r*r+w*w)/12}" iyy="${m*r*r/2}" izz="${m*(3*r*r+w*w)/12}" ixy="0" ixz="0" iyz="0"/>
+  </inertial>
+</xacro:macro>
+<xacro:macro name="box_mass" params="m x y z xyz:='0 0 0'">
+  <inertial><origin xyz="${xyz}"/><mass value="${m}"/>
+    <inertia ixx="${m*(y*y+z*z)/12}" iyy="${m*(x*x+z*z)/12}" izz="${m*(x*x+y*y)/12}" ixy="0" ixz="0" iyz="0"/>
+  </inertial>
+</xacro:macro>
+<link name="base_footprint"/>
+<!-- Auxiliary masses are planning estimates, separate from the STEP aluminium. -->
+<link name="equipment"><xacro:box_mass m="1.25" x="0.22" y="0.15" z="0.05"/></link>
+<joint name="equipment_joint" type="fixed"><parent link="base_link"/><child link="equipment"/><origin xyz="0 0 -0.035"/></joint>
+<link name="fixed_prints"><xacro:box_mass m="0.18" x="0.20" y="0.25" z="0.06"/></link>
+<joint name="fixed_prints_joint" type="fixed"><parent link="base_link"/><child link="fixed_prints"/><origin xyz="-0.06 0 -0.022"/></joint>
+<material name="metal"><color rgba=".74 .75 .76 1"/></material>
+<material name="dark"><color rgba=".247 .247 .247 1"/></material>
+<material name="rubber"><color rgba=".247 .247 .247 1"/></material>
+<material name="ddsm210"><color rgba=".20 .20 .20 1"/></material>
+<material name="hub"><color rgba=".628 .628 .628 1"/></material>
+<material name="camera"><color rgba=".098 .098 .098 1"/></material>
+<material name="rigid"><color rgba=".258824 .278431 .298039 1"/></material>
+<material name="tpu"><color rgba=".258824 .278431 .298039 1"/></material>
+<material name="silver"><color rgba=".79 .8 .81 1"/></material>
+<material name="lens"><color rgba=".08 .18 .25 1"/></material>
+<material name="sensor"><color rgba=".247 .247 .247 1"/></material>
+<link name="base_link">
+  <inertial><origin xyz="-0.004730846 0.000000034 -0.007397742"/><mass value="2.006735742"/>
+  <inertia ixx="0.0221822871" iyy="0.0279584813" izz="0.0469861960" ixy="1.963835e-9" ixz="0.0001039764" iyz="-1.398298e-10"/></inertial>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_0.stl"/></geometry><material name="silver"/></visual>
+  <collision><origin xyz="-0.0000000 -0.0000000 0.0114999" rpy="0 0 0"/><geometry><box size="0.3600000 0.3150001 0.0030000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_1.stl"/></geometry><material name="metal"/></visual>
+  <collision><origin xyz="0.0000000 0.0000000 -0.0000000" rpy="0 0 0"/><geometry><box size="0.3600000 0.3200000 0.0200000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_2.stl"/></geometry><material name="metal"/></visual>
+  <collision><origin xyz="-0.0500000 -0.0000000 0.0000000" rpy="0 0 0"/><geometry><box size="0.0200000 0.2800000 0.0200000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_3.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="-0.1700000 -0.0000001 -0.0360000" rpy="0 0 0"/><geometry><box size="0.0400000 0.2012501 0.0980000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_4.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="0.1203500 0.0000000 -0.0014566" rpy="0 0 0"/><geometry><box size="0.0688000 0.1095000 0.0229131"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_5.stl"/></geometry><material name="tpu"/></visual>
+  <collision><origin xyz="0.1724999 0.1525000 0.0040001" rpy="0 0 0"/><geometry><box size="0.0349999 0.0350000 0.0280000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_6.stl"/></geometry><material name="tpu"/></visual>
+  <collision><origin xyz="0.1725000 -0.1525000 0.0040000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0280000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_7.stl"/></geometry><material name="metal"/></visual>
+  <collision><origin xyz="0.1700000 -0.0900000 -0.0425000" rpy="0 0 0"/><geometry><box size="0.0200000 0.0200000 0.0650000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_8.stl"/></geometry><material name="metal"/></visual>
+  <collision><origin xyz="-0.1699999 -0.0900000 -0.0425000" rpy="0 0 0"/><geometry><box size="0.0200000 0.0200000 0.0650000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_9.stl"/></geometry><material name="metal"/></visual>
+  <collision><origin xyz="0.0000000 -0.0900000 -0.0650000" rpy="0 0 0"/><geometry><box size="0.3199999 0.0200000 0.0200000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_10.stl"/></geometry><material name="metal"/></visual>
+  <collision><origin xyz="0.1700000 0.0900000 -0.0425000" rpy="0 0 0"/><geometry><box size="0.0200000 0.0200000 0.0650000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_11.stl"/></geometry><material name="metal"/></visual>
+  <collision><origin xyz="0.0000000 0.0900000 -0.0650000" rpy="0 0 0"/><geometry><box size="0.3200000 0.0200000 0.0200000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_12.stl"/></geometry><material name="metal"/></visual>
+  <collision><origin xyz="-0.1700000 0.0900000 -0.0425000" rpy="0 0 0"/><geometry><box size="0.0200000 0.0200000 0.0650000"/></geometry></collision>
+</link>
+<link name="lidar_link">
+  <xacro:box_mass m="0.11" x="0.0556000" y="0.0556000" z="0.0413000" xyz="0.0000000 -0.0000000 0.0000000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/lidar_link_0_section0.stl"/></geometry><material name="sensor"/></visual>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/lidar_link_0_section1.stl"/></geometry><material name="sensor"/></visual>
+  <collision><origin xyz="0.0000000 -0.0000000 0.0000000" rpy="0 0 0"/><geometry><box size="0.0556000 0.0556000 0.0413000"/></geometry></collision>
+</link>
+<joint name="lidar_link_joint" type="fixed"><parent link="base_link"/><child link="lidar_link"/><origin xyz="0.1273883 -0.0000000 0.0108369" rpy="0 0 0"/></joint>
+<xacro:if value="${plate == 'luxonis'}">
+<link name="camera_plate">
+  <xacro:box_mass m="0.14" x="0.0400000" y="0.2300000" z="0.0980001" xyz="0.1700000 0.0000000 -0.0360000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/camera_plate_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="0.1700000 0.0000000 -0.0360000" rpy="0 0 0"/><geometry><box size="0.0400000 0.2300000 0.0980001"/></geometry></collision>
+</link>
+<joint name="camera_plate_joint" type="fixed"><parent link="base_link"/><child link="camera_plate"/><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/></joint>
+<link name="camera_link">
+  <xacro:box_mass m="0.09" x="0.0174500" y="0.0910839" z="0.0283816" xyz="0.0000000 0.0000000 -0.0000000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/camera_link_0_section0.stl"/></geometry><material name="camera"/></visual>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/camera_link_0_section1.stl"/></geometry><material name="camera"/></visual>
+  <collision><origin xyz="0.0000000 0.0000000 -0.0000000" rpy="0 0 0"/><geometry><box size="0.0174500 0.0910839 0.0283816"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/camera_link_1.stl"/></geometry><material name="hub"/></visual>
+  <collision><origin xyz="0.0081760 0.0000001 -0.0000011" rpy="0 0 0"/><geometry><box size="0.0005999 0.0878839 0.0251816"/></geometry></collision>
+</link>
+<joint name="camera_link_joint" type="fixed"><parent link="base_link"/><child link="camera_link"/><origin xyz="0.1791250 -0.0000238 -0.0310389" rpy="0 0 0"/></joint>
+<link name="camera_optical_frame"/>
+<joint name="camera_optical_frame_joint" type="fixed"><parent link="camera_link"/><child link="camera_optical_frame"/><origin xyz="0 0 0" rpy="-1.570796327 0 -1.570796327"/></joint>
+</xacro:if>
+<xacro:if value="${plate == 'blank'}">
+<link name="blank_plate">
+  <xacro:box_mass m="0.15" x="0.0400000" y="0.2300000" z="0.0955000" xyz="0.1700000 0.0000000 -0.0372500"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/blank_plate_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="0.1700000 0.0000000 -0.0372500" rpy="0 0 0"/><geometry><box size="0.0400000 0.2300000 0.0955000"/></geometry></collision>
+</link>
+<joint name="blank_plate_joint" type="fixed"><parent link="base_link"/><child link="blank_plate"/><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/></joint>
+</xacro:if>
+<xacro:if value="${drive == '4wd'}">
+<link name="rear_bumpers">
+  <xacro:box_mass m="0.04" x="0.035" y="0.31" z="0.028" xyz="-0.1725 0 0.004"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/rear_bumpers_0.stl"/></geometry><material name="tpu"/></visual>
+  <collision><origin xyz="-0.1724999 0.1525000 0.0040001" rpy="0 0 0"/><geometry><box size="0.0349999 0.0350000 0.0280000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/rear_bumpers_1.stl"/></geometry><material name="tpu"/></visual>
+  <collision><origin xyz="-0.1725000 -0.1525000 0.0040000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0280000"/></geometry></collision>
+</link>
+<joint name="rear_bumpers_joint" type="fixed"><parent link="base_link"/><child link="rear_bumpers"/><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/></joint>
+</xacro:if>
+<xacro:if value="${motor == 115}">
+<xacro:if value="${drive == '2wd'}">
+<link name="caster_supports">
+  <xacro:box_mass m="0.14" x="0.035" y="0.31" z="0.065" xyz="-0.17 0 -0.025"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_caster_supports_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="-0.1700000 -0.1500000 -0.0405899" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0340000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_caster_supports_1.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="-0.1700000 0.1500000 -0.0405899" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0340000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_caster_supports_2.stl"/></geometry><material name="tpu"/></visual>
+  <collision><origin xyz="-0.1725000 -0.1525000 -0.0152950" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0665900"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_caster_supports_3.stl"/></geometry><material name="tpu"/></visual>
+  <collision><origin xyz="-0.1725000 0.1525000 -0.0152950" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0665900"/></geometry></collision>
+</link>
+<joint name="caster_supports_joint" type="fixed"><parent link="base_link"/><child link="caster_supports"/><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/></joint>
+<link name="left_fork">
+  <xacro:box_mass m="0.035" x="0.0385000" y="0.0349998" z="0.0380000" xyz="0.0017500 -0.0000000 -0.0190000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/left_fork_0.stl"/></geometry><material name="metal"/></visual>
+  <collision><origin xyz="0.0017500 -0.0000000 -0.0190000" rpy="0 0 0"/><geometry><box size="0.0385000 0.0349998 0.0380000"/></geometry></collision>
+</link>
+<joint name="left_fork_joint" type="continuous"><parent link="base_link"/><child link="left_fork"/><origin xyz="-0.1700000 0.1500000 -0.0575899" rpy="0 0 0"/><axis xyz="0 0 1"/></joint>
+<link name="left_caster">
+  <xacro:wheel_inertia m="0.050" r="0.02500000000000003" w="0.02000000000000091"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/left_caster_0.stl"/></geometry><material name="rubber"/></visual>
+  <collision><origin xyz="0 0.0 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.02500000000000003" length="0.02000000000000091"/></geometry></collision>
+</link>
+<joint name="left_caster_joint" type="continuous"><parent link="left_fork"/><child link="left_caster"/><origin xyz="0.0160000 -0.0000000 -0.0330000" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+<link name="right_fork">
+  <xacro:box_mass m="0.035" x="0.0385000" y="0.0349998" z="0.0380000" xyz="-0.0017500 0.0000000 -0.0190000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/right_fork_0.stl"/></geometry><material name="metal"/></visual>
+  <collision><origin xyz="-0.0017500 0.0000000 -0.0190000" rpy="0 0 0"/><geometry><box size="0.0385000 0.0349998 0.0380000"/></geometry></collision>
+</link>
+<joint name="right_fork_joint" type="continuous"><parent link="base_link"/><child link="right_fork"/><origin xyz="-0.1700000 -0.1500000 -0.0575899" rpy="0 0 0"/><axis xyz="0 0 1"/></joint>
+<link name="right_caster">
+  <xacro:wheel_inertia m="0.050" r="0.02500000000000003" w="0.020000000000000455"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/right_caster_0.stl"/></geometry><material name="rubber"/></visual>
+  <collision><origin xyz="0 -2.2724877535296173e-16 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.02500000000000003" length="0.020000000000000455"/></geometry></collision>
+</link>
+<joint name="right_caster_joint" type="continuous"><parent link="right_fork"/><child link="right_caster"/><origin xyz="-0.0160000 0.0000000 -0.0330000" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+</xacro:if>
+<joint name="base_link_joint" type="fixed"><parent link="base_footprint"/><child link="base_link"/><origin xyz="0.0000000 0.0000000 0.1155900" rpy="0 0 0"/></joint>
+<link name="front_left_mount">
+  <xacro:box_mass m="0.03" x="0.0350000" y="0.0350000" z="0.0415000" xyz="0.0000000 0.0000000 0.0000000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_front_left_mount_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0415000"/></geometry></collision>
+</link>
+<joint name="front_left_mount_joint" type="fixed"><parent link="base_link"/><child link="front_left_mount"/><origin xyz="0.1275000 0.0975000 -0.0652500" rpy="0 0 0"/></joint>
+<link name="front_left_wheel">
+  <xacro:wheel_inertia m="${motor_kg}" r="0.050349946089196185" w="0.050500000000000454"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_front_left_wheel_0.stl"/></geometry><material name="rubber"/></visual>
+  <collision><origin xyz="0 0.0 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.050349946089196185" length="0.050500000000000454"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_front_left_wheel_1.stl"/></geometry><material name="dark"/></visual>
+</link>
+<joint name="front_left_wheel_joint" type="continuous"><parent link="base_link"/><child link="front_left_wheel"/><origin xyz="0.1275000 0.1452500 -0.0652500" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+<link name="front_right_mount">
+  <xacro:box_mass m="0.03" x="0.0350000" y="0.0350000" z="0.0415000" xyz="0.0000000 0.0000000 0.0000000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_front_right_mount_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0415000"/></geometry></collision>
+</link>
+<joint name="front_right_mount_joint" type="fixed"><parent link="base_link"/><child link="front_right_mount"/><origin xyz="0.1275000 -0.0975000 -0.0652500" rpy="0 0 0"/></joint>
+<link name="front_right_wheel">
+  <xacro:wheel_inertia m="${motor_kg}" r="0.050349946089196185" w="0.05050000000000046"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_front_right_wheel_0.stl"/></geometry><material name="rubber"/></visual>
+  <collision><origin xyz="0 -2.2724877535296173e-16 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.050349946089196185" length="0.05050000000000046"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_front_right_wheel_1.stl"/></geometry><material name="dark"/></visual>
+</link>
+<joint name="front_right_wheel_joint" type="continuous"><parent link="base_link"/><child link="front_right_wheel"/><origin xyz="0.1275000 -0.1452500 -0.0652500" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+<xacro:if value="${drive == '4wd'}">
+<link name="rear_left_mount">
+  <xacro:box_mass m="0.03" x="0.0350000" y="0.0350000" z="0.0415000" xyz="0.0000000 0.0000000 0.0000000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_rear_left_mount_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0415000"/></geometry></collision>
+</link>
+<joint name="rear_left_mount_joint" type="fixed"><parent link="base_link"/><child link="rear_left_mount"/><origin xyz="-0.1275000 0.0975000 -0.0652500" rpy="0 0 0"/></joint>
+<link name="rear_left_wheel">
+  <xacro:wheel_inertia m="${motor_kg}" r="0.050349946089196185" w="0.050500000000000454"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_rear_left_wheel_0.stl"/></geometry><material name="rubber"/></visual>
+  <collision><origin xyz="0 0.0 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.050349946089196185" length="0.050500000000000454"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_rear_left_wheel_1.stl"/></geometry><material name="dark"/></visual>
+</link>
+<joint name="rear_left_wheel_joint" type="continuous"><parent link="base_link"/><child link="rear_left_wheel"/><origin xyz="-0.1275000 0.1452500 -0.0652500" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+<link name="rear_right_mount">
+  <xacro:box_mass m="0.03" x="0.0350000" y="0.0350000" z="0.0415000" xyz="0.0000000 0.0000000 0.0000000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_rear_right_mount_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0415000"/></geometry></collision>
+</link>
+<joint name="rear_right_mount_joint" type="fixed"><parent link="base_link"/><child link="rear_right_mount"/><origin xyz="-0.1275000 -0.0975000 -0.0652500" rpy="0 0 0"/></joint>
+<link name="rear_right_wheel">
+  <xacro:wheel_inertia m="${motor_kg}" r="0.050349946089196185" w="0.05050000000000046"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_rear_right_wheel_0.stl"/></geometry><material name="rubber"/></visual>
+  <collision><origin xyz="0 -2.2724877535296173e-16 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.050349946089196185" length="0.05050000000000046"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/115_rear_right_wheel_1.stl"/></geometry><material name="dark"/></visual>
+</link>
+<joint name="rear_right_wheel_joint" type="continuous"><parent link="base_link"/><child link="rear_right_wheel"/><origin xyz="-0.1275000 -0.1452500 -0.0652500" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+</xacro:if>
+</xacro:if>
+<xacro:if value="${motor == 210}">
+<xacro:if value="${drive == '2wd'}">
+<link name="caster_supports">
+  <xacro:box_mass m="0.14" x="0.035" y="0.31" z="0.065" xyz="-0.17 0 -0.025"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/210_caster_supports_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="-0.1700000 -0.1500000 -0.0395515" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0340000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/210_caster_supports_1.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="-0.1700000 0.1500000 -0.0395515" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0340000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/210_caster_supports_2.stl"/></geometry><material name="tpu"/></visual>
+  <collision><origin xyz="-0.1725000 -0.1525000 -0.0147758" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0655516"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/210_caster_supports_3.stl"/></geometry><material name="tpu"/></visual>
+  <collision><origin xyz="-0.1725000 0.1525000 -0.0147758" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0655516"/></geometry></collision>
+</link>
+<joint name="caster_supports_joint" type="fixed"><parent link="base_link"/><child link="caster_supports"/><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/></joint>
+<link name="left_fork">
+  <xacro:box_mass m="0.035" x="0.0385000" y="0.0349998" z="0.0380000" xyz="0.0017500 -0.0000000 -0.0190000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/left_fork_0.stl"/></geometry><material name="metal"/></visual>
+  <collision><origin xyz="0.0017500 -0.0000000 -0.0190000" rpy="0 0 0"/><geometry><box size="0.0385000 0.0349998 0.0380000"/></geometry></collision>
+</link>
+<joint name="left_fork_joint" type="continuous"><parent link="base_link"/><child link="left_fork"/><origin xyz="-0.1700000 0.1500000 -0.0565515" rpy="0 0 0"/><axis xyz="0 0 1"/></joint>
+<link name="left_caster">
+  <xacro:wheel_inertia m="0.050" r="0.02500000000000003" w="0.02000000000000091"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/left_caster_0.stl"/></geometry><material name="rubber"/></visual>
+  <collision><origin xyz="0 0.0 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.02500000000000003" length="0.02000000000000091"/></geometry></collision>
+</link>
+<joint name="left_caster_joint" type="continuous"><parent link="left_fork"/><child link="left_caster"/><origin xyz="0.0160000 -0.0000000 -0.0330000" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+<link name="right_fork">
+  <xacro:box_mass m="0.035" x="0.0385000" y="0.0349998" z="0.0380000" xyz="-0.0017500 0.0000000 -0.0190000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/right_fork_0.stl"/></geometry><material name="metal"/></visual>
+  <collision><origin xyz="-0.0017500 0.0000000 -0.0190000" rpy="0 0 0"/><geometry><box size="0.0385000 0.0349998 0.0380000"/></geometry></collision>
+</link>
+<joint name="right_fork_joint" type="continuous"><parent link="base_link"/><child link="right_fork"/><origin xyz="-0.1700000 -0.1500000 -0.0565515" rpy="0 0 0"/><axis xyz="0 0 1"/></joint>
+<link name="right_caster">
+  <xacro:wheel_inertia m="0.050" r="0.02500000000000003" w="0.020000000000000455"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/right_caster_0.stl"/></geometry><material name="rubber"/></visual>
+  <collision><origin xyz="0 -2.2724877535296173e-16 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.02500000000000003" length="0.020000000000000455"/></geometry></collision>
+</link>
+<joint name="right_caster_joint" type="continuous"><parent link="right_fork"/><child link="right_caster"/><origin xyz="-0.0160000 0.0000000 -0.0330000" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+</xacro:if>
+<joint name="base_link_joint" type="fixed"><parent link="base_footprint"/><child link="base_link"/><origin xyz="0.0000000 0.0000000 0.1145516" rpy="0 0 0"/></joint>
+<link name="front_left_mount">
+  <xacro:box_mass m="0.03" x="0.0350000" y="0.0410000" z="0.0415000" xyz="0.0000000 0.0000000 0.0000000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/210_front_left_mount_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0410000 0.0415000"/></geometry></collision>
+</link>
+<joint name="front_left_mount_joint" type="fixed"><parent link="base_link"/><child link="front_left_mount"/><origin xyz="0.1275000 0.1005000 -0.0652500" rpy="0 0 0"/></joint>
+<link name="front_left_wheel">
+  <xacro:wheel_inertia m="${motor_kg}" r="0.03599987034083722" w="0.024599975585950687"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/210_front_left_wheel_0.stl"/></geometry><material name="ddsm210"/></visual>
+  <collision><origin xyz="0 -4.553649124439119e-16 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.03599987034083722" length="0.024599975585950687"/></geometry></collision>
+</link>
+<joint name="front_left_wheel_joint" type="continuous"><parent link="base_link"/><child link="front_left_wheel"/><origin xyz="0.1275000 0.1302000 -0.0785671" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+<link name="front_right_mount">
+  <xacro:box_mass m="0.03" x="0.0350000" y="0.0410000" z="0.0415000" xyz="0.0000000 0.0000000 0.0000000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/210_front_right_mount_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0410000 0.0415000"/></geometry></collision>
+</link>
+<joint name="front_right_mount_joint" type="fixed"><parent link="base_link"/><child link="front_right_mount"/><origin xyz="0.1275000 -0.1005000 -0.0652500" rpy="0 0 0"/></joint>
+<link name="front_right_wheel">
+  <xacro:wheel_inertia m="${motor_kg}" r="0.03599987034083722" w="0.024599975585950687"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/210_front_right_wheel_0.stl"/></geometry><material name="ddsm210"/></visual>
+  <collision><origin xyz="0 6.826136877968736e-16 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.03599987034083722" length="0.024599975585950687"/></geometry></collision>
+</link>
+<joint name="front_right_wheel_joint" type="continuous"><parent link="base_link"/><child link="front_right_wheel"/><origin xyz="0.1275000 -0.1302000 -0.0785671" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+<xacro:if value="${drive == '4wd'}">
+<link name="rear_left_mount">
+  <xacro:box_mass m="0.03" x="0.0350000" y="0.0410000" z="0.0415000" xyz="0.0000000 0.0000000 0.0000000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/210_rear_left_mount_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0410000 0.0415000"/></geometry></collision>
+</link>
+<joint name="rear_left_mount_joint" type="fixed"><parent link="base_link"/><child link="rear_left_mount"/><origin xyz="-0.1275000 0.1005000 -0.0652500" rpy="0 0 0"/></joint>
+<link name="rear_left_wheel">
+  <xacro:wheel_inertia m="${motor_kg}" r="0.03599987034083722" w="0.024599975585950687"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/210_rear_left_wheel_0.stl"/></geometry><material name="ddsm210"/></visual>
+  <collision><origin xyz="0 -4.553649124439119e-16 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.03599987034083722" length="0.024599975585950687"/></geometry></collision>
+</link>
+<joint name="rear_left_wheel_joint" type="continuous"><parent link="base_link"/><child link="rear_left_wheel"/><origin xyz="-0.1275000 0.1302000 -0.0785671" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+<link name="rear_right_mount">
+  <xacro:box_mass m="0.03" x="0.0350000" y="0.0410000" z="0.0415000" xyz="0.0000000 0.0000000 0.0000000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/210_rear_right_mount_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0410000 0.0415000"/></geometry></collision>
+</link>
+<joint name="rear_right_mount_joint" type="fixed"><parent link="base_link"/><child link="rear_right_mount"/><origin xyz="-0.1275000 -0.1005000 -0.0652500" rpy="0 0 0"/></joint>
+<link name="rear_right_wheel">
+  <xacro:wheel_inertia m="${motor_kg}" r="0.03599987034083722" w="0.024599975585950687"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/210_rear_right_wheel_0.stl"/></geometry><material name="ddsm210"/></visual>
+  <collision><origin xyz="0 6.826136877968736e-16 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.03599987034083722" length="0.024599975585950687"/></geometry></collision>
+</link>
+<joint name="rear_right_wheel_joint" type="continuous"><parent link="base_link"/><child link="rear_right_wheel"/><origin xyz="-0.1275000 -0.1302000 -0.0785671" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+</xacro:if>
+</xacro:if>
+<xacro:if value="${motor == 315}">
+<xacro:if value="${drive == '2wd'}">
+<link name="caster_supports">
+  <xacro:box_mass m="0.14" x="0.035" y="0.31" z="0.065" xyz="-0.17 0 -0.025"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_caster_supports_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="-0.1700000 -0.1500000 -0.0405542" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0340000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_caster_supports_1.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="-0.1700000 0.1500000 -0.0405542" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0340000"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_caster_supports_2.stl"/></geometry><material name="tpu"/></visual>
+  <collision><origin xyz="-0.1725000 -0.1525000 -0.0152771" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0665542"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_caster_supports_3.stl"/></geometry><material name="tpu"/></visual>
+  <collision><origin xyz="-0.1725000 0.1525000 -0.0152771" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0665542"/></geometry></collision>
+</link>
+<joint name="caster_supports_joint" type="fixed"><parent link="base_link"/><child link="caster_supports"/><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/></joint>
+<link name="left_fork">
+  <xacro:box_mass m="0.035" x="0.0385000" y="0.0349998" z="0.0380000" xyz="0.0017500 -0.0000000 -0.0190000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/left_fork_0.stl"/></geometry><material name="metal"/></visual>
+  <collision><origin xyz="0.0017500 -0.0000000 -0.0190000" rpy="0 0 0"/><geometry><box size="0.0385000 0.0349998 0.0380000"/></geometry></collision>
+</link>
+<joint name="left_fork_joint" type="continuous"><parent link="base_link"/><child link="left_fork"/><origin xyz="-0.1700000 0.1500000 -0.0575541" rpy="0 0 0"/><axis xyz="0 0 1"/></joint>
+<link name="left_caster">
+  <xacro:wheel_inertia m="0.050" r="0.02500000000000003" w="0.02000000000000091"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/left_caster_0.stl"/></geometry><material name="rubber"/></visual>
+  <collision><origin xyz="0 0.0 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.02500000000000003" length="0.02000000000000091"/></geometry></collision>
+</link>
+<joint name="left_caster_joint" type="continuous"><parent link="left_fork"/><child link="left_caster"/><origin xyz="0.0160000 -0.0000000 -0.0330000" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+<link name="right_fork">
+  <xacro:box_mass m="0.035" x="0.0385000" y="0.0349998" z="0.0380000" xyz="-0.0017500 0.0000000 -0.0190000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/right_fork_0.stl"/></geometry><material name="metal"/></visual>
+  <collision><origin xyz="-0.0017500 0.0000000 -0.0190000" rpy="0 0 0"/><geometry><box size="0.0385000 0.0349998 0.0380000"/></geometry></collision>
+</link>
+<joint name="right_fork_joint" type="continuous"><parent link="base_link"/><child link="right_fork"/><origin xyz="-0.1700000 -0.1500000 -0.0575541" rpy="0 0 0"/><axis xyz="0 0 1"/></joint>
+<link name="right_caster">
+  <xacro:wheel_inertia m="0.050" r="0.02500000000000003" w="0.020000000000000455"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/right_caster_0.stl"/></geometry><material name="rubber"/></visual>
+  <collision><origin xyz="0 -2.2724877535296173e-16 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.02500000000000003" length="0.020000000000000455"/></geometry></collision>
+</link>
+<joint name="right_caster_joint" type="continuous"><parent link="right_fork"/><child link="right_caster"/><origin xyz="-0.0160000 0.0000000 -0.0330000" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+</xacro:if>
+<joint name="base_link_joint" type="fixed"><parent link="base_footprint"/><child link="base_link"/><origin xyz="0.0000000 0.0000000 0.1155542" rpy="0 0 0"/></joint>
+<link name="front_left_mount">
+  <xacro:box_mass m="0.03" x="0.0350000" y="0.0350000" z="0.0415000" xyz="0.0000000 -0.0000000 0.0000000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_front_left_mount_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="0.0000000 -0.0000000 0.0000000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0415000"/></geometry></collision>
+</link>
+<joint name="front_left_mount_joint" type="fixed"><parent link="base_link"/><child link="front_left_mount"/><origin xyz="0.1275000 0.0975000 -0.0652500" rpy="0 0 0"/></joint>
+<link name="front_left_wheel">
+  <xacro:wheel_inertia m="${motor_kg}" r="0.039009726348363305" w="0.034800001144409176"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_front_left_wheel_0.stl"/></geometry><material name="rubber"/></visual>
+  <collision><origin xyz="0 -2.2724877535296173e-16 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.039009726348363305" length="0.034800001144409176"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_front_left_wheel_1.stl"/></geometry><material name="hub"/></visual>
+</link>
+<joint name="front_left_wheel_joint" type="continuous"><parent link="base_link"/><child link="front_left_wheel"/><origin xyz="0.1277219 0.1334150 -0.0764724" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+<link name="front_right_mount">
+  <xacro:box_mass m="0.03" x="0.0350000" y="0.0350000" z="0.0415000" xyz="0.0000000 0.0000000 0.0000000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_front_right_mount_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0415000"/></geometry></collision>
+</link>
+<joint name="front_right_mount_joint" type="fixed"><parent link="base_link"/><child link="front_right_mount"/><origin xyz="0.1275000 -0.0975000 -0.0652500" rpy="0 0 0"/></joint>
+<link name="front_right_wheel">
+  <xacro:wheel_inertia m="${motor_kg}" r="0.039009726348363305" w="0.03480000114440918"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_front_right_wheel_0.stl"/></geometry><material name="rubber"/></visual>
+  <collision><origin xyz="0 0.0 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.039009726348363305" length="0.03480000114440918"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_front_right_wheel_1.stl"/></geometry><material name="hub"/></visual>
+</link>
+<joint name="front_right_wheel_joint" type="continuous"><parent link="base_link"/><child link="front_right_wheel"/><origin xyz="0.1277219 -0.1334150 -0.0764724" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+<xacro:if value="${drive == '4wd'}">
+<link name="rear_left_mount">
+  <xacro:box_mass m="0.03" x="0.0350000" y="0.0350000" z="0.0415000" xyz="0.0000000 -0.0000000 0.0000000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_rear_left_mount_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="0.0000000 -0.0000000 0.0000000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0415000"/></geometry></collision>
+</link>
+<joint name="rear_left_mount_joint" type="fixed"><parent link="base_link"/><child link="rear_left_mount"/><origin xyz="-0.1275000 0.0975000 -0.0652500" rpy="0 0 0"/></joint>
+<link name="rear_left_wheel">
+  <xacro:wheel_inertia m="${motor_kg}" r="0.039009726348363305" w="0.034800001144409176"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_rear_left_wheel_0.stl"/></geometry><material name="rubber"/></visual>
+  <collision><origin xyz="0 -2.2724877535296173e-16 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.039009726348363305" length="0.034800001144409176"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_rear_left_wheel_1.stl"/></geometry><material name="hub"/></visual>
+</link>
+<joint name="rear_left_wheel_joint" type="continuous"><parent link="base_link"/><child link="rear_left_wheel"/><origin xyz="-0.1277219 0.1334150 -0.0764724" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+<link name="rear_right_mount">
+  <xacro:box_mass m="0.03" x="0.0350000" y="0.0350000" z="0.0415000" xyz="0.0000000 0.0000000 0.0000000"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_rear_right_mount_0.stl"/></geometry><material name="rigid"/></visual>
+  <collision><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0415000"/></geometry></collision>
+</link>
+<joint name="rear_right_mount_joint" type="fixed"><parent link="base_link"/><child link="rear_right_mount"/><origin xyz="-0.1275000 -0.0975000 -0.0652500" rpy="0 0 0"/></joint>
+<link name="rear_right_wheel">
+  <xacro:wheel_inertia m="${motor_kg}" r="0.039009726348363305" w="0.03480000114440918"/>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_rear_right_wheel_0.stl"/></geometry><material name="rubber"/></visual>
+  <collision><origin xyz="0 0.0 0" rpy="1.570796327 0 0"/><geometry><cylinder radius="0.039009726348363305" length="0.03480000114440918"/></geometry></collision>
+  <visual><geometry><mesh filename="package://dieter_description/meshes/315_rear_right_wheel_1.stl"/></geometry><material name="hub"/></visual>
+</link>
+<joint name="rear_right_wheel_joint" type="continuous"><parent link="base_link"/><child link="rear_right_wheel"/><origin xyz="-0.1277219 -0.1334150 -0.0764724" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+</xacro:if>
+</xacro:if>
+</robot>

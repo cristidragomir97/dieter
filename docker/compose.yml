@@ -1,0 +1,16 @@
+name: dieter
+services:
+  robot:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: runtime
+    init: true
+    ports:
+      - "127.0.0.1:${DIETER_PORT:-9831}:9831"
+    environment:
+      DIETER_MOTOR: ${DIETER_MOTOR:-115}
+      DIETER_DRIVE: ${DIETER_DRIVE:-2wd}
+      DIETER_FACE_PLATE: ${DIETER_FACE_PLATE:-luxonis}
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-42}
+    stop_signal: SIGINT

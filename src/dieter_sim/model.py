@@ -1,0 +1,198 @@
+"""Generate the MuJoCo scene directly from the selected Xacro."""
+
+import math
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import mujoco as mj
+import xacro
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def config(motor="115", drive="2wd", plate="luxonis"):
+    return {"motor_type": motor, "drive_mode": drive, "face_plate": plate}
+
+
+def robot(cfg):
+    path = ROOT / "dieter_description/urdf/robot.urdf.xacro"
+    return ET.fromstring(xacro.process_file(str(path), mappings=cfg).toxml())
+
+
+def numbers(s):
+    return [float(v) for v in s.split()]
+
+
+def scene(cfg, visual=True):
+    urdf = robot(cfg)
+    el = ET.SubElement
+    root = ET.Element("mujoco", model="dieter")
+    el(root, "compiler", angle="radian", inertiafromgeom="false")
+    el(root, "option", timestep="0.002", integrator="implicitfast", cone="elliptic")
+    assets = el(root, "asset")
+    el(
+        assets,
+        "texture",
+        name="tiles",
+        type="2d",
+        builtin="checker",
+        width="512",
+        height="512",
+        rgb1=".48 .51 .54",
+        rgb2=".56 .59 .62",
+    )
+    el(
+        assets,
+        "material",
+        name="floor",
+        texture="tiles",
+        texrepeat="2 2",
+        texuniform="true",
+    )
+    world = el(root, "worldbody")
+    el(world, "light", pos="0 -1 3", dir="0 .3 -1")
+    el(
+        world,
+        "geom",
+        name="ground",
+        type="plane",
+        size="0 0 .1",
+        material="floor",
+        contype="1",
+        conaffinity="2",
+        friction=".85 .003 .0001",
+    )
+    # Asymmetric test enclosure for range sensing and mapping.
+    for pos, size in [
+        ("3 0 .45", ".05 3 .45"),
+        ("-3 0 .45", ".05 3 .45"),
+        ("0 3 .45", "3 .05 .45"),
+        ("0 -3 .45", "3 .05 .45"),
+        ("1.6 1.1 .35", ".4 .2 .35"),
+        ("-1 -1.6 .25", ".25 .5 .25"),
+    ]:
+        el(
+            world,
+            "geom",
+            type="box",
+            pos=pos,
+            size=size,
+            rgba=".34 .47 .51 1",
+            contype="1",
+            conaffinity="2",
+        )
+    base = el(world, "body", name="base_footprint", pos="0 0 .001")
+    el(base, "freejoint", name="free")
+    acts = el(root, "actuator")
+    colors = {
+        m.get("name"): m.find("color").get("rgba") for m in urdf.findall("material")
+    }
+
+    def visit(name, parent):
+        for j in urdf.findall("joint"):
+            if j.find("parent").get("link") != name:
+                continue
+            n = j.find("child").get("link")
+            link = urdf.find(f"link[@name='{n}']")
+            origin = j.find("origin")
+            body = el(
+                parent,
+                "body",
+                name=n,
+                pos=origin.get("xyz"),
+                euler=origin.get("rpy", "0 0 0"),
+            )
+            inert = link.find("inertial")
+            if inert is not None:
+                mat = inert.find("inertia")
+                el(
+                    body,
+                    "inertial",
+                    mass=inert.find("mass").get("value"),
+                    pos=inert.find("origin").get("xyz")
+                    if inert.find("origin") is not None
+                    else "0 0 0",
+                    fullinertia=" ".join(
+                        mat.get(k) for k in ["ixx", "iyy", "izz", "ixy", "ixz", "iyz"]
+                    ),
+                )
+            if j.get("type") == "continuous":
+                el(
+                    body,
+                    "joint",
+                    name=j.get("name"),
+                    axis=j.find("axis").get("xyz"),
+                    damping="0.001",
+                    armature="0.00001",
+                )
+                if n.endswith("_wheel"):
+                    torque, rpm = {
+                        "115": (0.96, 115),
+                        "210": (0.25, 98),
+                        "315": (0.55, 200),
+                    }[cfg["motor_type"]]
+                    limit = rpm * math.pi / 30
+                    el(
+                        acts,
+                        "velocity",
+                        name=n,
+                        joint=j.get("name"),
+                        kv=".32",
+                        forcerange=f"{-torque} {torque}",
+                        ctrlrange=f"{-limit} {limit}",
+                    )
+            for c in link.findall("collision"):
+                shape = c.find("geometry")[0]
+                size = (
+                    " ".join(str(a / 2) for a in numbers(shape.get("size")))
+                    if shape.tag == "box"
+                    else str(shape.get("radius"))
+                    + " "
+                    + str(float(shape.get("length")) / 2)
+                )
+                el(
+                    body,
+                    "geom",
+                    type=shape.tag,
+                    size=size,
+                    pos=c.find("origin").get("xyz"),
+                    euler=c.find("origin").get("rpy"),
+                    contype="2",
+                    conaffinity="1",
+                    group="3",
+                    rgba="0 0 0 0",
+                    solref=".006 1",
+                )
+            if visual:
+                for i, v in enumerate(link.findall("visual")):
+                    path = ROOT / v.find("geometry/mesh").get("filename").removeprefix(
+                        "package://"
+                    )
+                    key = n + str(i)
+                    el(assets, "mesh", file=str(path), name=key, inertia="shell")
+                    el(
+                        body,
+                        "geom",
+                        type="mesh",
+                        mesh=key,
+                        contype="0",
+                        conaffinity="0",
+                        rgba=colors[v.find("material").get("name")],
+                    )
+            if n == "camera_link":
+                el(
+                    body,
+                    "camera",
+                    name="front",
+                    pos=".012 0 0",
+                    xyaxes="0 -1 0 0 0 1",
+                    fovy="60",
+                )
+            visit(n, body)
+
+    visit("base_footprint", base)
+    return ET.tostring(root, encoding="unicode")
+
+
+def compile_model(cfg, visual=True):
+    return mj.MjModel.from_xml_string(scene(cfg, visual))
