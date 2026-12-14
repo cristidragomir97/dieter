@@ -17,6 +17,7 @@ from tf2_msgs.msg import TFMessage
 from dieter_control import setup
 
 from .model import compile_model, config, mj, robot
+from .traction import advance
 
 
 class Stream(socketserver.BaseRequestHandler):
@@ -126,7 +127,7 @@ def main():
             rclpy.spin_once(node, timeout_sec=0)
             if time.monotonic() - last > 0.5:
                 d.ctrl[:] = 0
-            mj.mj_step(m, d, nstep=5)
+            advance(m, d, 0.01)
             server.snapshot = d.qpos.astype("<f8").tobytes()
             msg = JointState()
             msg.header.stamp = node.get_clock().now().to_msg()

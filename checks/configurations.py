@@ -3,6 +3,7 @@ import subprocess
 import tempfile
 
 from dieter_sim.model import ET, ROOT, compile_model, config, mj, robot
+from dieter_sim.traction import advance
 
 for args in itertools.product(
     ["210", "315", "115"], ["2wd", "4wd"], ["blank", "luxonis"]
@@ -34,8 +35,8 @@ for args in itertools.product(
         < 1e-6
     )
     d = mj.MjData(m)
-    mj.mj_step(m, d, nstep=200)
+    advance(m, d, 0.4)
     d.ctrl[:] = 4
-    mj.mj_step(m, d, nstep=500)
+    advance(m, d, 1.0)
     print(*args, round(m.body_mass.sum(), 4), d.qpos[:3], flush=True)
     assert d.qpos[0] > 0.05 and abs(d.qpos[2]) < 0.01

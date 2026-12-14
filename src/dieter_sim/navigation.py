@@ -33,39 +33,36 @@ def start(spawn):
     if "max_vel_x" in p:
         p["max_vel_x"] = 0.24
     Path("/tmp/dieter-nav.yaml").write_text(yaml.safe_dump(cfg))
+    # Keep the distribution's solver settings, tune scan matching for this 6 m room.
+    slam = yaml.safe_load(
+        Path(
+            "/opt/ros/jazzy/share/slam_toolbox/config/mapper_params_online_async.yaml"
+        ).read_text()
+    )
+    slam["slam_toolbox"]["ros__parameters"].update(
+        base_frame="base_footprint",
+        odom_frame="odom",
+        map_frame="map",
+        scan_topic="/scan",
+        use_sim_time=False,
+        mode="mapping",
+        minimum_travel_distance=0.08,
+        minimum_travel_heading=0.09,
+        minimum_time_interval=0.10,
+        map_update_interval=1.0,
+        transform_publish_period=0.05,
+        max_laser_range=12.0,
+        resolution=0.05,
+        transform_timeout=0.3,
+    )
+    Path("/tmp/dieter-slam.yaml").write_text(yaml.safe_dump(slam))
     spawn(
         "ros2",
-        "run",
-        "rtabmap_slam",
-        "rtabmap",
-        "--delete_db_on_start",
-        "--ros-args",
-        "-p",
-        "database_path:=/tmp/dieter-map.db",
-        "-p",
-        "frame_id:=base_footprint",
-        "-p",
-        "subscribe_depth:=false",
-        "-p",
-        "subscribe_rgb:=false",
-        "-p",
-        "subscribe_scan:=true",
-        "-p",
-        'Grid/Sensor:="0"',
-        "-p",
-        'Reg/Strategy:="1"',
-        "-p",
-        'Reg/Force3DoF:="true"',
-        "-p",
-        'Grid/RangeMax:="8.0"',
-        "-p",
-        "approx_sync:=true",
-        "-r",
-        "scan:=/scan",
-        "-r",
-        "odom:=/odom",
-        "-r",
-        "map:=/map",
+        "launch",
+        "slam_toolbox",
+        "online_async_launch.py",
+        "use_sim_time:=false",
+        "slam_params_file:=/tmp/dieter-slam.yaml",
     )
     spawn(
         "ros2",

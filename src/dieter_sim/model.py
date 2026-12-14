@@ -28,7 +28,14 @@ def scene(cfg, visual=True):
     el = ET.SubElement
     root = ET.Element("mujoco", model="dieter")
     el(root, "compiler", angle="radian", inertiafromgeom="false")
-    el(root, "option", timestep="0.002", integrator="implicitfast", cone="elliptic")
+    el(
+        root,
+        "option",
+        timestep="0.001" if cfg["drive_mode"] == "4wd" else "0.002",
+        impratio="10",
+        integrator="implicitfast",
+        cone="elliptic",
+    )
     assets = el(root, "asset")
     el(
         assets,
@@ -84,6 +91,7 @@ def scene(cfg, visual=True):
     base = el(world, "body", name="base_footprint", pos="0 0 .001")
     el(base, "freejoint", name="free")
     acts = el(root, "actuator")
+    contacts = el(root, "contact")
     colors = {
         m.get("name"): m.find("color").get("rgba") for m in urdf.findall("material")
     }
@@ -137,7 +145,7 @@ def scene(cfg, visual=True):
                         "velocity",
                         name=n,
                         joint=j.get("name"),
-                        kv=".32",
+                        kv=".6",
                         forcerange=f"{-torque} {torque}",
                         ctrlrange=f"{-limit} {limit}",
                     )
@@ -150,10 +158,33 @@ def scene(cfg, visual=True):
                     + " "
                     + str(float(shape.get("length")) / 2)
                 )
+                # A single crowned tyre contact avoids the flat cylinder's spurious
+                # torsional resistance. Visual meshes and inertias stay unchanged.
+                tyre = n.endswith(("_wheel", "_caster"))
+                extra = {}
+                if tyre:
+                    size = shape.get("radius")
+                    extra = {
+                        "name": n + "_tread",
+                        "priority": "2",
+                        "friction": (".45" if n.endswith("_caster") else "1.15")
+                        + " .003 .0001",
+                    }
+                    if cfg["drive_mode"] == "4wd":
+                        # Only the floor pair uses the custom rolling model.
+                        el(
+                            contacts,
+                            "pair",
+                            geom1="ground",
+                            geom2=n + "_tread",
+                            condim="1",
+                            solref=".005 1",
+                        )
                 el(
                     body,
                     "geom",
-                    type=shape.tag,
+                    **extra,
+                    type="sphere" if tyre else shape.tag,
                     size=size,
                     pos=c.find("origin").get("xyz"),
                     euler=c.find("origin").get("rpy"),

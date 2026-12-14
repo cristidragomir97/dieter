@@ -1,0 +1,16 @@
+FROM ros:jazzy-ros-core AS source
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+# Pin the dashboard source so the UI and bridge are reproducible.
+RUN git init /opt/rosboard \
+    && git -C /opt/rosboard fetch --depth 1 https://github.com/dheera/rosboard.git 4407d8e629e35e26547bbf8f9f62bb29e7606614 \
+    && git -C /opt/rosboard checkout --detach FETCH_HEAD \
+    && rm -rf /opt/rosboard/.git
+
+FROM ros:jazzy-ros-core
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3-numpy python3-pil python3-psutil python3-tornado \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=source /opt/rosboard /opt/rosboard
+WORKDIR /opt/rosboard
+CMD ["python3", "run", "--ros-args", "-p", "title:=dieter"]

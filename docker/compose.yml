@@ -14,3 +14,14 @@ services:
       DIETER_FACE_PLATE: ${DIETER_FACE_PLATE:-luxonis}
       ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-42}
     stop_signal: SIGINT
+
+  rosboard:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.rosboard
+    init: true
+    ports:
+      - "127.0.0.1:${DIETER_ROSBOARD_PORT:-8888}:8888"
+    environment:
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-42}
+    stop_signal: SIGINT
