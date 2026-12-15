@@ -4,16 +4,19 @@
 import argparse
 import json
 import os
-import socket
+import platform
 import subprocess
 import sys
 import time
+import webbrowser
 from pathlib import Path
+from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parent
 COMPOSE = ["docker", "compose", "-f", "docker/compose.yml"]
+MAC_GPU_COMPOSE = ["-f", "mac/compose.lighter.yml"]
 SPECS = (
-    ("Motor", "DIETER_MOTOR", ("115", "210", "315"), ("DDSM115", "DDSM210", "DDSM315")),
+    ("Motor", "DIETER_MOTOR", ("115", "210", "315", "37d"), ("DDSM115", "DDSM210", "DDSM315", "Pololu 37D")),
     ("Drive", "DIETER_DRIVE", ("2wd", "4wd"), ("2WD with casters", "4WD skid steer")),
     (
         "Fascia",
@@ -81,24 +84,43 @@ def published_port(service, port):
     return binding.rsplit(":", 1)[1]
 
 
-def viewer():
+def open_url(url):
+    try:
+        webbrowser.open(url)
+    except webbrowser.Error:
+        pass  # The printed URL also works on hosts without a browser launcher.
+
+
+def viewer(*, open_browser=True):
     container = running_robot()
     if not container:
         raise RuntimeError("Start the simulator before opening the viewer.")
     current = container_environment(container)
-    env = {**os.environ, **{key: current[key] for key in
-           ("DIETER_MOTOR", "DIETER_DRIVE", "DIETER_FACE_PLATE", "ROS_DOMAIN_ID")
-           if key in current}}
-    run([*COMPOSE, "-f", "docker/compose.mac.yml", "up", "-d", "--no-deps", "host-viewer"], env=env)
-    port = published_port("host-viewer", 9831)
-    run(["mac/mujoco-viewer.sh"], env={**env, "DIETER_PORT": port})
+    if current.get("DIETER_VIEWER") != "web":
+        raise RuntimeError(
+            "The running robot has no WebViewer. Run DIETER_VIEWER=web ./dieter.py start."
+        )
+    url = f"http://127.0.0.1:{published_port('robot', 8080)}/"
+    print(f"MuJoCo    {url}", flush=True)
+    if not open_browser:
+        return
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        try:
+            with urlopen(url, timeout=1) as response:
+                if response.status == 200:
+                    open_url(url)
+                    return
+        except OSError:
+            pass
+        time.sleep(0.25)
+    raise RuntimeError("WebViewer did not respond. Run ./dieter.py logs robot for details.")
 
 
 def dashboard():
     url = f"http://127.0.0.1:{published_port('rosboard', 8888)}"
-    print(url, flush=True)
-    if sys.platform == "darwin":
-        run(["open", url])
+    print(f"ROSboard  {url}", flush=True)
+    open_url(url)
 
 
 def container_environment(container):
@@ -107,49 +129,24 @@ def container_environment(container):
     return dict(line.split("=", 1) for line in lines.splitlines() if "=" in line)
 
 
-def start(selection=None, headless=False):
+def start(selection=None, headless=False, no_open=False):
     # Reuse the running simulation profile when changing the robot specs.
     container = running_robot()
     current = container_environment(container) if container else {}
     command = list(COMPOSE)
+    if platform.system() == "Darwin":
+        # mac/Dockerfile layers GPU support onto the local ROS build.
+        compose("build", "robot")
+        command.extend(MAC_GPU_COMPOSE)
     if current.get("DIETER_NAV") == "1":
         command.extend(["-f", "docker/compose.nav.yml"])
-    open_viewer = not headless and sys.platform == "darwin"
-    if open_viewer:
-        command.extend(["-f", "docker/compose.mac.yml"])
     env = {**os.environ, **(selection or {})}
+    if headless:
+        env["DIETER_VIEWER"] = "none"
     run([*command, "up", "-d", "--build", "--remove-orphans"], env=env)
-    url = f"http://127.0.0.1:{published_port('rosboard', 8888)}"
-    print(f"ROSboard  {url}", flush=True)
-    if open_viewer:
-        port = published_port("host-viewer", 9831)
-        deadline = time.monotonic() + 20
-        while True:
-            try:
-                with socket.create_connection(
-                    ("127.0.0.1", int(port)), timeout=1
-                ):
-                    break
-            except OSError:
-                pass
-            if time.monotonic() >= deadline:
-                raise RuntimeError(
-                    "The simulator stream is unavailable. Run ./dieter.py logs robot."
-                )
-            time.sleep(0.25)
-        log_path = ROOT / ".runtime" / "viewer.log"
-        log_path.parent.mkdir(exist_ok=True)
-        with log_path.open("w") as log:
-            subprocess.Popen(
-                ["mac/mujoco-viewer.sh"],
-                cwd=ROOT,
-                env={**env, "DIETER_PORT": port},
-                stdin=subprocess.DEVNULL,
-                stdout=log,
-                stderr=subprocess.STDOUT,
-                start_new_session=True,
-            )
-        print(f"Opening MuJoCo. Viewer log at {log_path.relative_to(ROOT)}")
+    print(f"ROSboard  http://127.0.0.1:{published_port('rosboard', 8888)}", flush=True)
+    if container_environment(running_robot()).get("DIETER_VIEWER") == "web":
+        viewer(open_browser=not no_open)
 
 
 def menu():
@@ -201,8 +198,9 @@ def main():
     commands = parser.add_subparsers(dest="action")
     startup = commands.add_parser("start", help="start with the Compose configuration")
     startup.add_argument(
-        "--headless", action="store_true", help="skip the native viewer"
+        "--headless", action="store_true", help="run without the WebViewer"
     )
+    startup.add_argument("--no-open", action="store_true", help="keep the viewer server without opening a browser")
     for action in ("stop", "status", "viewer", "rosboard", "drive"):
         commands.add_parser(action)
     logs = commands.add_parser("logs")
@@ -211,7 +209,7 @@ def main():
     args = parser.parse_args()
     actions = {
         None: menu,
-        "start": lambda: start(headless=args.headless),
+        "start": lambda: start(headless=args.headless, no_open=args.no_open),
         "stop": lambda: compose("down", "--remove-orphans"),
         "status": lambda: compose("ps"),
         "viewer": viewer,

@@ -103,6 +103,8 @@ def scene(cfg, visual=True, *, urdf=None):
     colors = {
         m.get("name"): m.find("color").get("rgba") for m in urdf.findall("material")
     }
+    meshes = {}
+    mesh_dir = description_share() / "meshes" if visual else None
 
     def visit(name, parent):
         for j in urdf.findall("joint"):
@@ -148,6 +150,8 @@ def scene(cfg, visual=True, *, urdf=None):
                         "115": (0.96, 115),
                         "210": (0.25, 98),
                         "315": (0.55, 200),
+                        # Pololu 4753 at 12 V, maximum efficiency operating point.
+                        "37d": (2.2 * 0.0980665, 180),
                     }[cfg["motor_type"]]
                     limit = rpm * math.pi / 30
                     el(
@@ -209,17 +213,21 @@ def scene(cfg, visual=True, *, urdf=None):
             if visual:
                 for i, v in enumerate(link.findall("visual")):
                     uri = v.find("geometry/mesh").get("filename")
-                    prefix = "package://dieter_description/"
+                    prefix = "package://dieter_description/meshes/"
                     if not uri.startswith(prefix):
                         raise ValueError(f"Unsupported mesh reference: {uri}")
-                    path = description_share() / uri.removeprefix(prefix)
-                    key = n + str(i)
-                    el(assets, "mesh", file=str(path), name=key, inertia="shell")
+                    # Several links share a mesh, e.g. front and rear 37D wheels.
+                    if uri not in meshes:
+                        relative = uri.removeprefix(prefix)
+                        preview = mesh_dir / "viewer" / relative
+                        path = preview if preview.is_file() else mesh_dir / relative
+                        meshes[uri] = n + str(i)
+                        el(assets, "mesh", file=str(path), name=meshes[uri], inertia="shell")
                     el(
                         body,
                         "geom",
                         type="mesh",
-                        mesh=key,
+                        mesh=meshes[uri],
                         contype="0",
                         conaffinity="0",
                         rgba=colors[v.find("material").get("name")],

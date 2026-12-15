@@ -8,16 +8,16 @@ from sensor_msgs.msg import CameraInfo, Image
 from std_msgs.msg import Float64MultiArray
 
 from .model import compile_model, mj
-from .observation import SNAPSHOT, inputs, layout, mirror, stamp
+from .observation import SNAPSHOT, inputs, mirror, stamp
 
 
 def main():
     rclpy.init()
     node = rclpy.create_node("dieter_camera")
     cfg, urdf = inputs(node)
-    model = compile_model(cfg, urdf=urdf)
-    if layout(model) != layout(compile_model(cfg, False, urdf=urdf)):
-        raise ValueError("Camera and physics model layouts differ")
+    # The front lens looks out past the chassis. The physics scene retains
+    # the lens, world and obstacles without loading the robot's display meshes.
+    model = compile_model(cfg, visual=False, urdf=urdf)
     data = mj.MjData(model)
     pubs = [
         node.create_publisher(Image, "camera/color/image_raw", 2),

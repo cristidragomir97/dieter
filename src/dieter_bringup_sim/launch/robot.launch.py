@@ -20,6 +20,7 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 from dieter_control import controller_parameters
+from dieter_sim.viewer_options import viewer_arguments, viewer_options
 
 
 def share(package):
@@ -37,6 +38,7 @@ def configure(context):
     def value(key):
         return LaunchConfiguration(key).perform(context)
 
+    viewer, port, private = viewer_options(context)
     cfg = {key: value(key) for key in ("motor_type", "drive_mode", "face_plate")}
     slam, nav = (value(key) == "true" for key in ("slam", "nav"))
     if nav and not slam:
@@ -48,10 +50,14 @@ def configure(context):
     xml = xacro.process_file(
         str(share("dieter_bringup_sim") / "urdf/robot.sim.xacro"), mappings=cfg,
     ).toxml()
+    control_config = share("dieter_control") / "config"
     params = controller_parameters(
-        ET.fromstring(xml), share("dieter_control") / "config/controllers.yaml",
+        ET.fromstring(xml), control_config / "controllers.yaml",
         wheel_odom_tf=not truth,
     )
+    if not nav:
+        manual_limits = yaml.safe_load((control_config / "manual.yaml").read_text())
+        params["drive"]["ros__parameters"].update(manual_limits)
     runtime = tempfile.TemporaryDirectory(prefix="dieter-")
     directory = Path(runtime.name)
     urdf_file, control_file = directory / "dieter.urdf", directory / "controllers.yaml"
@@ -66,7 +72,8 @@ def configure(context):
              parameters=[{"robot_description": ParameterValue(xml, value_type=str), "use_sim_time": True}],
              output="screen"),
         include("dieter_sim", "sim.launch.py", description_file=str(urdf_file),
-                odometry=odometry, headless=value("headless"), **cfg),
+                odometry=odometry, viewer=viewer, viewer_port=str(port),
+                viewer_private=str(private).lower(), **cfg),
         include("dieter_control", "control.launch.py", params_file=str(control_file),
                 command_topic="cmd_vel_autonomy" if nav else "cmd_vel",
                 wheel_odom_topic="wheel_odom" if truth else "odom"),
@@ -95,12 +102,13 @@ def configure(context):
 
 def generate_launch_description():
     choices = {
-        "motor_type": ["115", "210", "315"], "drive_mode": ["2wd", "4wd"],
-        "face_plate": ["luxonis", "blank"], "headless": ["true", "false"],
+        "motor_type": ["115", "210", "315", "37d"], "drive_mode": ["2wd", "4wd"],
+        "face_plate": ["luxonis", "blank"],
         "world": ["test_room"], "slam": ["false", "true"], "nav": ["false", "true"],
         "odometry": ["wheel", "ground_truth"], "use_sim_time": ["true"],
     }
     return LaunchDescription([
         DeclareLaunchArgument(key, default_value=options[0], choices=options)
         for key, options in choices.items()
-    ] + [DeclareLaunchArgument("namespace", default_value=""), OpaqueFunction(function=configure)])
+    ] + viewer_arguments() + [DeclareLaunchArgument("namespace", default_value=""),
+                            OpaqueFunction(function=configure)])

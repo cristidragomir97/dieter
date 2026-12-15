@@ -1,5 +1,7 @@
 # Dieter ROS 2 migration
 
+This report describes the original package migration. For the current viewer and camera setup, see the [WebViewer migration report](webviewer-migration.md).
+
 Target environment: ROS 2 Jazzy on Ubuntu 24.04, Python 3.12, MuJoCo 3.13.0 and NumPy 1.26.4. This follows the repository's December 2026 architecture handbook and migration spec. The baseline commit was `4fe9ea5f21179bec44238d0458dc5a52552fc6a8`. The migration is on the local `dieter-ros-packages` branch. The three owner-supplied specifications were present as untracked files at baseline.
 
 ## Package ownership
@@ -39,15 +41,13 @@ The Linux runtime builds and sources an installed overlay. Compose selects the v
 | `/sim/snapshot` | Best-effort depth-one observation for rendering, containing simulation time, qpos, qvel and ctrl in prepared-model order |
 | `/map`, `/navigate_to_pose` | SLAM Toolbox map and Nav2 action, when enabled |
 
-SLAM owns `map → odom`, the selected odometry source owns `odom → base_footprint`, and the state publisher owns the robot tree. In the ideal demo the odom origin coincides with the room origin at the fixed initial spawn. The nominal `base_footprint` frame moves with the chassis, including roll and pitch in truth mode. The simulator's camera, clock and transforms are stamped from simulation time. There is no live reset or pause API. Restart the full launch to reset simulation and estimators. If physics stops advancing, simulation time also stops. The motor command watchdog uses elapsed monotonic time and zeros stale actuator targets. Default controller timeout is 0.4 seconds, bridge timeout is 0.5 seconds, controller-manager rate is 100 Hz and odometry publish rate is 50 Hz. The simulation does not supply calibrated odometry covariance.
+SLAM owns `map → odom`, the selected odometry source owns `odom → base_footprint`, and the state publisher owns the robot tree. In the ideal demo the odom origin coincides with the room origin at the fixed initial spawn. The nominal `base_footprint` frame moves with the chassis, including roll and pitch in truth mode. The simulator's camera, clock and transforms are stamped from simulation time. There is no live reset or pause API. Restart the full launch to reset simulation and estimators. If physics stops advancing, simulation time also stops. The motor command watchdog uses elapsed monotonic time and zeros stale actuator targets. The manual controller starts braking after 0.7 seconds without a velocity command to accommodate keyboard repeat. Nav2 retains a 0.4-second controller timeout. The bridge timeout is 0.5 seconds, the controller-manager rate is 100 Hz, and the odometry publish rate is 50 Hz. The simulation does not supply calibrated odometry covariance.
 
 The 4WD model retains longitudinal and lateral slip coefficients of 215 and 9 with the equal-load cap. These are uncalibrated simulation values. Existing caster geometry, Xacro, collision approximations and motor limits were retained.
 
-## Host viewer
+## Historical host viewer
 
-`docker/compose.mac.yml` mounts the transitional adapter and publishes its stream only on host loopback. The standalone Linux image and robot packages contain no viewer network code. The adapter sends one portable visual scene and its referenced STL meshes, with a digest and verified joint/actuator ordering. The Mac compiles that scene using the matching MuJoCo version and mirrors state using `mj_forward`. It never steps physics or expands Xacro.
-
-The adapter uses bounded length-prefixed TCP messages, a JSON session hello, one ZIP bundle with a hashed manifest, then binary latest-state frames. Lengths are unsigned 32-bit network order. A state frame starts with an unsigned 64-bit network-order sequence followed by little-endian float64 simulation time, qpos, qvel and ctrl. Model files are bounded and path checked. Close or reconnect is independent of robot control. This local adapter has no separately published compatibility release, general model support, persistent asset cache or throughput benchmark. Base101 and XLeRobotROS remain outside this branch.
+The original package migration used a transitional Mac adapter to mirror the Linux simulator. Dieter now serves the browser viewport from the robot container. See the [WebViewer migration report](webviewer-migration.md#validation) for current platform and camera validation.
 
 ## Evidence
 
@@ -59,13 +59,13 @@ Baseline on the old Docker image: all 12 host Xacro/mesh/physics cases, mass che
 | `ros2 launch dieter_bringup_sim robot.launch.py face_plate:=blank` | Launched from `/` in Linux arm64 with the source tree absent from the runtime path. |
 | Existing `checks/masses.py`, `checks/configurations.py`, `checks/steering.py` | Passed on all existing cases with original assertions. Masses and steering results matched the baseline. |
 | `checks/ros_motion.py` and `checks/ros_turn.py` | Live blank-fascia cases for all six drivetrains passed. Forward travel was 0.121–0.125 m. Turns were 90.9–96.0° with absolute return residuals below 1.7°. The initial parallel run hit controller switch deadlines in two containers. Both passed in isolated retests with longer startup timeouts. |
-| `checks/ros_watchdog.py` | DDSM115 and DDSM210 4WD stopped on command loss. Measured post-stop drift rounded to 0.0000 m over 0.35 s, with 0.115–0.116 m reverse travel. Malformed commands were covered by parser tests. |
+| `checks/ros_watchdog.py` | Two earlier 4WD variants stopped on command loss. Measured post-stop drift rounded to 0.0000 m over 0.35 s, with 0.115–0.116 m reverse travel. Malformed commands were covered by parser tests. |
 | `checks/ros_sensors.py blank\|luxonis` | Blank 4WD published LiDAR without camera publishers. Luxonis 4WD delivered consistent RGB, depth and info samples matched to physics time. |
-| `ros2 launch … motor_type:=315 drive_mode:=4wd slam:=true nav:=true odometry:=ground_truth` | Fresh map, short navigation goal succeeded, with final x ≈ 0.376 m for a target of 0.6 m under the configured tolerance. A separate client deadline and cancellation returned `CANCELED`. |
-| Wheel-odometry navigation | A DDSM115 2WD blank-fascia run built a LiDAR map and reached the same short goal, with final ground-truth x ≈ 0.376 m. This checks one layout and route. |
+| `ros2 launch … drive_mode:=4wd slam:=true nav:=true odometry:=ground_truth` | Fresh map, short navigation goal succeeded, with final x ≈ 0.376 m for a target of 0.6 m under the configured tolerance. A separate client deadline and cancellation returned `CANCELED`. |
+| Wheel-odometry navigation | An earlier 2WD blank-fascia run built a LiDAR map and reached the same short goal, with final ground-truth x ≈ 0.376 m. This checks one layout and route. |
 | Controller deactivation | Deactivating the moving 2WD drive controller brought measured body velocity below 0.015 m/s. |
 | ROSboard | HTTP dashboard responded on the configured loopback port with the headless Compose stack. |
-| Apple Silicon native viewer | All 12 portable bundles compiled and matched joint layout on the Mac. Live DDSM315 4WD Luxonis and DDSM115 2WD blank sessions displayed in the native window. Closing and reopening the 4WD viewer preserved the same running simulation session. |
+| Apple Silicon native viewer | All 12 portable bundles compiled and matched joint layout on the Mac. Earlier 4WD Luxonis and 2WD blank sessions displayed in the native window. Closing and reopening the 4WD viewer preserved the same running simulation session. |
 
 Further qualification covers native Linux desktop viewing, renderer and bridge performance, invalid transport, controller death and pause injection, saved-map localization, broader wheel-odometry navigation and physical hardware. Use standard SLAM Toolbox ROS services for map saving or pose-graph serialization. This migration adds no physical driver.
 

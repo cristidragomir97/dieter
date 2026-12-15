@@ -1,0 +1,73 @@
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- Generated from wrap37.py by export37.py. SI units. -->
+  <xacro:macro name="p37_base_mass">
+    <inertial>
+      <origin xyz="-0.004826450445 3.488792417e-08 -0.003012529238"/>
+      <mass value="1.966985662"/>
+      <inertia ixx="0.02109237043" ixy="1.915508675e-09" ixz="6.234428835e-05" iyy="0.02604085566" iyz="1.132231654e-10" izz="0.04551116692"/>
+    </inertial>
+  </xacro:macro>
+  <xacro:macro name="p37_fixed_2wd_mass">
+    <inertial>
+      <origin xyz="-0.08728814832 -0.0001517481106 -0.02117918805"/>
+      <mass value="0.122789609"/>
+      <inertia ixx="0.000887161475" ixy="4.797968187e-06" ixz="-0.0002429594831" iyy="0.002885893668" iyz="3.350113168e-07" izz="0.003629049511"/>
+    </inertial>
+  </xacro:macro>
+  <xacro:macro name="p37_fixed_4wd_mass">
+    <inertial>
+      <origin xyz="-0.1107796655 -0.0001003937901 -0.03816694223"/>
+      <mass value="0.1856001387"/>
+      <inertia ixx="0.001477459066" ixy="5.235686997e-06" ixz="-0.0003649816577" iyy="0.003291796792" iyz="6.515451212e-07" izz="0.004324900058"/>
+    </inertial>
+  </xacro:macro>
+  <xacro:macro name="p37_blank_mass">
+    <inertial>
+      <origin xyz="0.1708108652 6.747191679e-11 -0.04686621484"/>
+      <mass value="0.151337678"/>
+      <inertia ixx="0.0008906563675" ixy="-1.57584001e-13" ixz="-7.000586988e-05" iyy="0.0002409258758" iyz="4.788530055e-13" izz="0.0008189640184"/>
+    </inertial>
+  </xacro:macro>
+  <xacro:macro name="p37_luxonis_mass">
+    <inertial>
+      <origin xyz="0.1697746873 1.804390277e-06 -0.04810698258"/>
+      <mass value="0.140437187"/>
+      <inertia ixx="0.0008792466664" ixy="-3.604768764e-09" ixz="-6.749059688e-05" iyy="0.0002350229497" iyz="-4.324454969e-09" izz="0.0008091402844"/>
+    </inertial>
+  </xacro:macro>
+  <xacro:macro name="p37_supports_mass">
+    <inertial>
+      <origin xyz="-0.1730769087 -1.872310928e-10 -0.02047245637"/>
+      <mass value="0.14"/>
+      <inertia ixx="0.003355273083" ixy="2.225979611e-10" ixz="3.205481523e-06" iyy="7.4717055e-05" iyz="-1.592898677e-14" izz="0.003308142244"/>
+    </inertial>
+  </xacro:macro>
+  <xacro:macro name="p37_left_mount_mass">
+    <inertial>
+      <origin xyz="2.451437901e-05 -0.0516319395 -0.005939901307"/>
+      <mass value="0.2172102179"/>
+      <inertia ixx="9.747440775e-05" ixy="1.645262194e-07" ixz="-7.039737215e-08" iyy="3.778031866e-05" iyz="-1.732448744e-06" izz="9.490776725e-05"/>
+    </inertial>
+  </xacro:macro>
+  <xacro:macro name="p37_left_wheel_mass">
+    <inertial>
+      <origin xyz="9.484796165e-08 -0.001611274654 8.58412596e-06"/>
+      <mass value="0.09490166334"/>
+      <inertia ixx="7.138410364e-05" ixy="3.872120828e-11" ixz="-1.409142401e-07" iyy="0.0001344447275" iyz="3.366659529e-09" izz="7.143392595e-05"/>
+    </inertial>
+  </xacro:macro>
+  <xacro:macro name="p37_right_mount_mass">
+    <inertial>
+      <origin xyz="-2.451437901e-05 0.0516319395 -0.005939901307"/>
+      <mass value="0.2172102179"/>
+      <inertia ixx="9.747440775e-05" ixy="1.645262194e-07" ixz="7.039737215e-08" iyy="3.778031866e-05" iyz="1.732448744e-06" izz="9.490776725e-05"/>
+    </inertial>
+  </xacro:macro>
+  <xacro:macro name="p37_right_wheel_mass">
+    <inertial>
+      <origin xyz="-9.484796167e-08 0.001611274654 8.58412596e-06"/>
+      <mass value="0.09490166334"/>
+      <inertia ixx="7.138410364e-05" ixy="3.872120825e-11" ixz="1.409142401e-07" iyy="0.0001344447275" iyz="-3.366659529e-09" izz="7.143392595e-05"/>
+    </inertial>
+  </xacro:macro>
+</robot>
