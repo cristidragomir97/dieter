@@ -19,7 +19,7 @@ jobs:
             colcon test-result --verbose'
       - name: Installed headless motion
         run: |
-          DIETER_FACE_PLATE=blank docker compose -f docker/compose.yml up -d --build --scale rosboard=0
+          DIETER_VIEWER=none DIETER_FACE_PLATE=blank docker compose -f docker/compose.yml up -d --build --scale rosboard=0
           docker compose -f docker/compose.yml exec -T robot bash -c '
             source /opt/ros/jazzy/setup.bash
             source /opt/dieter_ws/setup.bash
@@ -31,6 +31,14 @@ jobs:
               source /opt/dieter_ws/setup.bash
               exec /opt/dieter/bin/python -' < "checks/$check.py"
           done
+      - name: WebViewer HTTP and fixed model
+        run: |
+          DIETER_VIEWER_PORT=18080 DIETER_FACE_PLATE=blank docker compose -f docker/compose.yml up -d --no-build --scale rosboard=0
+          url=http://127.0.0.1:18080
+          curl --retry 20 --retry-delay 1 --retry-all-errors --max-time 3 -fsS -D headers -o /dev/null "$url/"
+          test "$(grep -ic '^Cross-Origin-Opener-Policy: same-origin' headers)" -eq 1
+          test "$(grep -ic '^Cross-Origin-Embedder-Policy: require-corp' headers)" -eq 1
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$url/drop")" = 403
       - name: Collect logs
         if: always()
         run: |

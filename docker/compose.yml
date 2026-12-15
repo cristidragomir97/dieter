@@ -7,7 +7,11 @@ services:
       dockerfile: docker/Dockerfile
       target: runtime
     init: true
+    ports:
+      - "127.0.0.1:${DIETER_VIEWER_PORT:-8080}:8080"
     environment:
+      DIETER_VIEWER: ${DIETER_VIEWER:-web}
+      DIETER_CAMERA_GL: ${DIETER_CAMERA_GL:-osmesa}
       DIETER_MOTOR: ${DIETER_MOTOR:-115}
       DIETER_DRIVE: ${DIETER_DRIVE:-2wd}
       DIETER_FACE_PLATE: ${DIETER_FACE_PLATE:-luxonis}

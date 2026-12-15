@@ -1,0 +1,6 @@
+services:
+  robot:
+    gpus: all
+    environment:
+      DIETER_CAMERA_GL: egl
+      NVIDIA_DRIVER_CAPABILITIES: graphics,utility

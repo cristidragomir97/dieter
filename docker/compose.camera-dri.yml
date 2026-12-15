@@ -1,0 +1,6 @@
+services:
+  robot:
+    devices:
+      - "${DIETER_RENDER_DEVICE:-/dev/dri/renderD128}:${DIETER_RENDER_DEVICE:-/dev/dri/renderD128}"
+    environment:
+      DIETER_CAMERA_GL: egl

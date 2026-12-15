@@ -6,7 +6,7 @@
 
 Dieter is a small robot base you can build on. Start with a two-wheel drive platform for navigation and ROS 2 development, then change the motor family, switch to four-wheel drive, or add your own hardware. The shared aluminium frame and ORP mounting grid stay the same as your project grows.
 
-The project brings together a configurable robot description, a MuJoCo simulation, `ros2_control`, and a native macOS viewer. The default setup runs in Docker, so you can explore the robot without installing ROS on your Mac.
+The project brings together a configurable robot description, a MuJoCo simulation, `ros2_control`, and a browser viewer. The default setup runs in Docker, so you can explore the robot without installing ROS on your Mac.
 
 **[Get started](#get-started) · [See the six configurations](#choose-your-build) · [Drive it](#drive-the-robot) · [Explore the flagship](#meet-the-flagship)**
 
@@ -14,7 +14,7 @@ The project brings together a configurable robot description, a MuJoCo simulatio
 
 - **Six drivetrain combinations:** DDSM115, DDSM210 or DDSM315 motors in 2WD or 4WD.
 - **Two front plates:** a blank plate or the Luxonis camera plate. LiDAR is supported in both.
-- **A complete simulation path:** ROS 2 Jazzy, `ros2_control`, MuJoCo, ROSboard and a native macOS viewer.
+- **A complete simulation path:** ROS 2 Jazzy, `ros2_control`, MuJoCo, ROSboard and a browser viewer.
 - **A base for extensions:** standard aluminium extrusions and an ORP mounting grid make room for new sensors, compute and future manipulation hardware.
 
 The default build uses two DDSM115 hub motors and rear casters. Four-wheel drive uses four fixed motors and skid steering.
@@ -25,30 +25,34 @@ On Ubuntu 24.04 with ROS 2 Jazzy, install the workspace dependencies and build f
 
 ```sh
 source /opt/ros/jazzy/setup.bash
-sudo apt install libosmesa6 libglfw3 python3-venv
+sudo apt install libosmesa6 libglfw3 libegl1 libegl-mesa0 python3-venv
 rosdep install --from-paths src --ignore-src -r -y
 python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
-python -m pip install mujoco==3.13.0 numpy==1.26.4
+python -m pip install -r docker/requirements-mujoco.txt
+python docker/configure-webviewer.py
 colcon build --cmake-args -DPython3_EXECUTABLE="$VIRTUAL_ENV/bin/python"
 source install/setup.bash
 ros2 launch dieter_bringup_sim robot.launch.py
 ```
 
-The default is DDSM115, 2WD and Luxonis. Add `headless:=false` on a Linux desktop to open the native MuJoCo viewer. To inspect the Xacro in RViz without running physics, use `ros2 launch dieter_description display.launch.py`.
+The default is DDSM115, 2WD and Luxonis. Open [MuJoCo WebViewer](http://127.0.0.1:8080/) after launch. Use `viewer:=none` for headless operation or `viewer_port:=8081` to change the direct ROS port. The old `headless:=true` argument still selects `viewer:=none`. To inspect the Xacro in RViz without running physics, use `ros2 launch dieter_description display.launch.py`.
 
-### Docker and macOS
+### Docker and browser
 
-Install Docker Desktop and run `./dieter.py` from the repository. **Configure and start** opens the motor, drivetrain and front plate menu. The launcher can start keyboard driving or open ROSboard at [http://127.0.0.1:8888](http://127.0.0.1:8888).
-
-On an Apple Silicon Mac, install `uv` to use the optional native viewer. It opens a read-only mirror using the model and state sent by Linux. Closing the window leaves physics running. The Mac viewer currently uses an opt-in adapter under `mac/`; the separate compatibility project has its own release criteria. Run `./dieter.py start --headless` to run the Linux stack and ROSboard alone.
+Start your Docker-compatible runtime and run the launcher. The browser workflow was verified with Lighter on Apple Silicon.
 
 ```sh
-docker compose -f docker/compose.yml up -d --build
-# Optional host viewer service
-docker compose -f docker/compose.yml -f docker/compose.mac.yml up -d host-viewer
-mac/mujoco-viewer.sh
+./dieter.py start
 ```
+
+Open [MuJoCo WebViewer](http://127.0.0.1:8080/) and [ROSboard](http://127.0.0.1:8888/). Use `./dieter.py` to choose a motor, drivetrain, and front plate. `start --no-open` starts the server without opening a browser, `start --headless` disables the viewer, and `./dieter.py viewer` opens the existing viewer.
+
+The browser draws a read-only view of the robot. Physics keeps running when the tab closes. The viewer has no login or TLS and is published on host loopback only. Set `DIETER_VIEWER_PORT` to change the host port, or set `DIETER_VIEWER=none` in Compose to disable the viewer.
+
+### Simulated RGB-D cameras
+
+The Luxonis camera topics are rendered separately inside the robot container. The default uses CPU rendering through OSMesa, including on Apple Silicon. On Linux, opt in to EGL with the [GPU camera setup](docs/webviewer-migration.md#gpu-camera-rendering). On WSL, EGL requires a working graphics driver inside the container. CUDA visibility alone does not establish graphics support.
 
 ## Choose your build
 
@@ -84,7 +88,11 @@ Open a second terminal and run:
 ./tools/drive.sh
 ```
 
-Use **W/S** to drive, **A/D** to turn, **Space** to stop and **Q** to quit. The arrow keys work too. Keep the drive terminal focused while using the controls. Use keyboard driving in the basic profile. The navigation profile gives Nav2 exclusive drive control.
+This runs ROS 2’s `teleop_twist_keyboard` in the robot container. Use **I** to go forward, **,** to reverse, **J/L** to turn, **K** to stop and **Ctrl+C** to exit. Use keyboard driving in the basic profile. The navigation profile gives Nav2 exclusive drive control.
+
+The keyboard sends commands on key events. In the manual profile, the controller starts braking after 0.7 seconds without a command. Press **K** to brake as soon as the stop command arrives. If holding a key still makes motion pulse, check your system’s initial key repeat delay.
+
+If you already have a container from before this change, rebuild it with `docker compose -f docker/compose.yml up -d --build` to install the teleop package.
 
 ROSboard is available at [http://127.0.0.1:8888](http://127.0.0.1:8888). Use it to inspect `/scan`, `/odom` and `/joint_states`; the Luxonis configuration also publishes camera topics. If port 8888 is already in use, set `DIETER_ROSBOARD_PORT` to another port.
 
@@ -122,7 +130,7 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose   '{pose
 |---|---|
 | `dieter_description` | Physical Xacro, meshes, frame tree and RViz display |
 | `dieter_control` | ros2_control hardware interfaces and geometry-derived controller settings |
-| `dieter_sim` | MuJoCo physics, simulation clock, LiDAR, RGB-D and native Linux viewer |
+| `dieter_sim` | MuJoCo physics, simulation clock, LiDAR, RGB-D and browser viewer |
 | `dieter_slam` | SLAM Toolbox mapping configuration and launch |
 | `dieter_nav` | Nav2 configuration and launch |
 | `dieter_bringup_sim` | Shared robot description, launch composition and readiness |
