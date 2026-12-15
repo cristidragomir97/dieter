@@ -6,6 +6,12 @@ The viewer cannot drive the robot, reset it, replace the model or take ownership
 
 The manual controller timeout remains 0.7 s, Nav2 remains at 0.4 s, and the physics bridge still zeros actuators after 0.5 s of wall time without a valid wheel command. The viewer stays outside the command path.
 
+## Display mesh memory
+
+The WebViewer loads each mesh URI once and uses lighter copies from `src/dieter_description/meshes/viewer/` where available. The URDF and RViz still use the original meshes. After updating the source STLs, run `uv run tools/viewer_meshes.py` from the repository root and rebuild the robot image. The generator locks open edges where the camera and LiDAR meshes meet. It keeps the original STL if simplification changes the bounds by more than 0.15 mm, changes the surface area by more than 2%, or breaks a closed mesh. It runs offline from the simulator and adds no runtime dependencies.
+
+The front RGB-D camera uses the physics scene, which includes the floor, obstacles and camera pose. It skips the robot display meshes behind the lens. Revisit this assumption if adding an arm or accessory that enters the camera's field of view.
+
 ## GPU camera rendering
 
 Both RGB and depth use the same MuJoCo classic renderer and ROS topics. OSMesa software rendering is the default on every platform and works in Apple Silicon Linux containers. The browser has its own graphics context and may use the host GPU independently.
@@ -56,7 +62,7 @@ Test environment was Apple M4, macOS 26.7.3, Lighter 0.13.11 with Docker Engine 
 | Headless 3.13.0 → 4.1.0, Luxonis 2WD | Forward travel 0.118 → 0.121 m and yaw 94.20° → 94.20° in the same live probes. Command-loss braking, reverse travel, and coherent RGB-D all passed. |
 | Installed model tests | `python -m pytest -q /tests` against the installed overlay passed 13 tests, including the 12 variants and joint-command validation. |
 | Installed runtime, all 12 variants | Launched each motor/drive/fascia, waited for ROS control to activate and fetched the WebViewer model metadata. |
-| Browser | Chrome loaded the 315 4WD model, WASM and state stream on a custom host port. Orbit, zoom, two tabs and reload were exercised. WebGL reported ANGLE on the Apple M4 GPU and the page was cross-origin isolated. Reconnect produced transient closed-socket messages and resumed live state. |
+| Browser | Chrome loaded an earlier 4WD model, WASM and state stream on a custom host port. Orbit, zoom, two tabs and reload were exercised. WebGL reported ANGLE on the Apple M4 GPU and the page was cross-origin isolated. Reconnect produced transient closed-socket messages and resumed live state. |
 | Host exposure and uploads | Lighter published `127.0.0.1:18080`, the local LAN-interface address did not respond, and the upload route returned HTTP 403. A separate LAN client was not tested. |
 
 The reusable probes are [ROS rates](../checks/ros_rates.py), [forward motion](../checks/ros_motion.py), [turning](../checks/ros_turn.py), [watchdog and reverse](../checks/ros_watchdog.py), and [sensor coherence](../checks/ros_sensors.py). Run them inside the robot container with Jazzy and the Dieter overlay sourced. For rates, use `--seconds 60` and add `--rgbd` to activate the camera worker.
@@ -65,7 +71,7 @@ Stopping the viewer process left physics and the Luxonis sensor streams running.
 
 ## Apple Silicon performance sample
 
-These are 60-second samples on the DDSM315 4WD Luxonis build. Container CPU is percent of one CPU core from `docker stats`, with memory usage from the same tool. Browser frames are animation callbacks, and browser CPU is the measured main-thread task time. GPU utilization was not separately measured. Chrome identified the active WebGL renderer as ANGLE Metal on the Apple M4.
+These are 60-second samples on an earlier 4WD Luxonis build. Container CPU is percent of one CPU core from `docker stats`, with memory usage from the same tool. Browser frames are animation callbacks, and browser CPU is the measured main-thread task time. GPU utilization was not separately measured. Chrome identified the active WebGL renderer as ANGLE Metal on the Apple M4.
 
 | Condition | Real-time factor | LiDAR Hz | RGB / depth Hz | Container CPU | Container memory | Browser frames/s | Browser main-thread CPU |
 |---|---:|---:|---:|---:|---:|---:|---:|

@@ -59,13 +59,13 @@ Baseline on the old Docker image: all 12 host Xacro/mesh/physics cases, mass che
 | `ros2 launch dieter_bringup_sim robot.launch.py face_plate:=blank` | Launched from `/` in Linux arm64 with the source tree absent from the runtime path. |
 | Existing `checks/masses.py`, `checks/configurations.py`, `checks/steering.py` | Passed on all existing cases with original assertions. Masses and steering results matched the baseline. |
 | `checks/ros_motion.py` and `checks/ros_turn.py` | Live blank-fascia cases for all six drivetrains passed. Forward travel was 0.121–0.125 m. Turns were 90.9–96.0° with absolute return residuals below 1.7°. The initial parallel run hit controller switch deadlines in two containers. Both passed in isolated retests with longer startup timeouts. |
-| `checks/ros_watchdog.py` | DDSM115 and DDSM210 4WD stopped on command loss. Measured post-stop drift rounded to 0.0000 m over 0.35 s, with 0.115–0.116 m reverse travel. Malformed commands were covered by parser tests. |
+| `checks/ros_watchdog.py` | Two earlier 4WD variants stopped on command loss. Measured post-stop drift rounded to 0.0000 m over 0.35 s, with 0.115–0.116 m reverse travel. Malformed commands were covered by parser tests. |
 | `checks/ros_sensors.py blank\|luxonis` | Blank 4WD published LiDAR without camera publishers. Luxonis 4WD delivered consistent RGB, depth and info samples matched to physics time. |
-| `ros2 launch … motor_type:=315 drive_mode:=4wd slam:=true nav:=true odometry:=ground_truth` | Fresh map, short navigation goal succeeded, with final x ≈ 0.376 m for a target of 0.6 m under the configured tolerance. A separate client deadline and cancellation returned `CANCELED`. |
-| Wheel-odometry navigation | A DDSM115 2WD blank-fascia run built a LiDAR map and reached the same short goal, with final ground-truth x ≈ 0.376 m. This checks one layout and route. |
+| `ros2 launch … drive_mode:=4wd slam:=true nav:=true odometry:=ground_truth` | Fresh map, short navigation goal succeeded, with final x ≈ 0.376 m for a target of 0.6 m under the configured tolerance. A separate client deadline and cancellation returned `CANCELED`. |
+| Wheel-odometry navigation | An earlier 2WD blank-fascia run built a LiDAR map and reached the same short goal, with final ground-truth x ≈ 0.376 m. This checks one layout and route. |
 | Controller deactivation | Deactivating the moving 2WD drive controller brought measured body velocity below 0.015 m/s. |
 | ROSboard | HTTP dashboard responded on the configured loopback port with the headless Compose stack. |
-| Apple Silicon native viewer | All 12 portable bundles compiled and matched joint layout on the Mac. Live DDSM315 4WD Luxonis and DDSM115 2WD blank sessions displayed in the native window. Closing and reopening the 4WD viewer preserved the same running simulation session. |
+| Apple Silicon native viewer | All 12 portable bundles compiled and matched joint layout on the Mac. Earlier 4WD Luxonis and 2WD blank sessions displayed in the native window. Closing and reopening the 4WD viewer preserved the same running simulation session. |
 
 Further qualification covers native Linux desktop viewing, renderer and bridge performance, invalid transport, controller death and pause injection, saved-map localization, broader wheel-odometry navigation and physical hardware. Use standard SLAM Toolbox ROS services for map saving or pose-graph serialization. This migration adds no physical driver.
 

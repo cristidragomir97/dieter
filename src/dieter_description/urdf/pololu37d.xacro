@@ -1,0 +1,124 @@
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- wrap37.py and export37.py, measured in metres from the upper frame.
+       Both sides use +Y wheel axes. Meshes and inertias are link-local.
+       Fixed and rotating masses are separated. See docs/masses.md. -->
+  <xacro:include filename="pololu37d_inertia.xacro"/>
+
+  <xacro:macro name="p37_visual" params="part finish">
+    <visual>
+      <geometry><mesh filename="package://dieter_description/meshes/37d/${part}.stl"/></geometry>
+      <material name="${finish}"/>
+    </visual>
+  </xacro:macro>
+
+  <xacro:macro name="p37_box" params="xyz size">
+    <collision>
+      <origin xyz="${xyz}" rpy="0 0 0"/>
+      <geometry><box size="${size}"/></geometry>
+    </collision>
+  </xacro:macro>
+
+  <xacro:macro name="p37_frame_side" params="y">
+    <xacro:p37_box xyz="0 ${y} -0.04379" size="0.32 0.02 0.02"/>
+    <xacro:p37_box xyz="0.17 ${y} -0.031895" size="0.02 0.02 0.04379"/>
+    <xacro:p37_box xyz="-0.17 ${y} -0.031895" size="0.02 0.02 0.04379"/>
+  </xacro:macro>
+
+  <!-- Approximate the lower tangent arcs with transverse cylinders. Leave
+       the centre cable exit between the two 24 mm radius motor covers. -->
+  <xacro:macro name="p37_roll" params="xyz radius length">
+    <collision>
+      <origin xyz="${xyz}" rpy="1.570796327 0 0"/>
+      <geometry><cylinder radius="${radius}" length="${length}"/></geometry>
+    </collision>
+  </xacro:macro>
+
+  <xacro:macro name="p37_wrap" params="part sign">
+    <xacro:p37_visual part="${part}" finish="rigid"/>
+    <xacro:p37_box xyz="${sign*0.185} 0 -0.024795" size="0.010 0.2305 0.07559"/>
+    <xacro:p37_roll xyz="${sign*0.154} 0 -0.06259" radius="0.036" length="0.2305"/>
+    <xacro:p37_roll xyz="${sign*0.1275} 0.070625 -0.07459" radius="0.024" length="0.08925"/>
+    <xacro:p37_roll xyz="${sign*0.1275} -0.070625 -0.07459" radius="0.024" length="0.08925"/>
+    <xacro:p37_box xyz="${sign*0.14075} 0.070625 -0.07919" size="0.0265 0.08925 0.0388"/>
+    <xacro:p37_box xyz="${sign*0.14075} -0.070625 -0.07919" size="0.0265 0.08925 0.0388"/>
+  </xacro:macro>
+
+  <xacro:macro name="p37_frame" params="drive_mode">
+    <xacro:p37_base_mass/>
+    <xacro:p37_visual part="rails" finish="metal"/>
+    <xacro:p37_visual part="pillars" finish="metal"/>
+    <xacro:p37_visual part="fasteners" finish="silver"/>
+    <xacro:p37_frame_side y="0.09"/>
+    <xacro:p37_frame_side y="-0.09"/>
+    <xacro:if value="${drive_mode == '4wd'}">
+      <xacro:p37_wrap part="rear_4wd" sign="-1"/>
+    </xacro:if>
+    <xacro:if value="${drive_mode == '2wd'}">
+      <xacro:p37_visual part="rear_2wd" finish="rigid"/>
+      <xacro:p37_box xyz="-0.185 0 -0.020395" size="0.010 0.20 0.06679"/>
+      <xacro:p37_box xyz="-0.169 0 -0.05679" size="0.042 0.20 0.006"/>
+    </xacro:if>
+    <!-- Open centre of the frame leaves room above the Hogback tyres. -->
+    <xacro:p37_box xyz="0 0.15 0" size="0.32 0.02 0.02"/>
+    <xacro:p37_box xyz="0 -0.15 0" size="0.32 0.02 0.02"/>
+    <xacro:p37_box xyz="0.17 0 0" size="0.02 0.32 0.02"/>
+    <xacro:p37_box xyz="-0.17 0 0" size="0.02 0.32 0.02"/>
+  </xacro:macro>
+
+  <xacro:macro name="p37_supports">
+    <xacro:p37_supports_mass/>
+    <xacro:p37_visual part="supports" finish="rigid"/>
+    <xacro:p37_visual part="bumper" finish="tpu"/>
+    <xacro:p37_box xyz="-0.1725 0.1525 -0.015295" size="0.035 0.035 0.06659"/>
+    <xacro:p37_box xyz="-0.1725 -0.1525 -0.015295" size="0.035 0.035 0.06659"/>
+    <xacro:p37_box xyz="-0.17 0.15 -0.05309" size="0.035 0.035 0.009"/>
+    <xacro:p37_box xyz="-0.17 -0.15 -0.05309" size="0.035 0.035 0.009"/>
+  </xacro:macro>
+
+  <xacro:macro name="p37_module" params="end side x">
+    <xacro:property name="s" value="${1 if side == 'left' else -1}"/>
+    <xacro:property name="prefix" value="${end}_${side}"/>
+    <xacro:property name="axle" value="${x} ${s*0.1315375} -0.06759"/>
+    <link name="${prefix}_mount">
+      <xacro:call macro="p37_${side}_mount_mass"/>
+      <xacro:p37_visual part="${side}_motor" finish="hub"/>
+      <xacro:p37_visual part="${side}_bracket" finish="metal"/>
+      <collision>
+        <origin xyz="0 ${-s*0.05805} -0.007" rpy="1.570796327 0 0"/>
+        <geometry><cylinder radius="0.0184" length="0.0701"/></geometry>
+      </collision>
+      <xacro:p37_box xyz="0 ${-s*0.0461} 0.0128" size="0.0376 0.0512 0.002"/>
+      <xacro:p37_box xyz="0 ${-s*0.0215} -0.006" size="0.0376 0.002 0.0396"/>
+    </link>
+    <joint name="${prefix}_mount_joint" type="fixed">
+      <parent link="base_link"/><child link="${prefix}_mount"/><origin xyz="${axle}"/>
+    </joint>
+    <link name="${prefix}_wheel">
+      <xacro:call macro="p37_${side}_wheel_mass"/>
+      <xacro:p37_visual part="${side}_tyre" finish="p37_rubber"/>
+      <xacro:p37_visual part="${side}_rim" finish="rigid"/>
+      <xacro:p37_visual part="${side}_hub" finish="hub"/>
+      <collision>
+        <origin xyz="0 0 0" rpy="1.570796327 0 0"/>
+        <geometry><cylinder radius="0.048" length="0.024"/></geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}_wheel_joint" type="continuous">
+      <parent link="base_link"/><child link="${prefix}_wheel"/>
+      <origin xyz="${axle}"/><axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="p37_drive" params="drive_mode">
+    <material name="p37_rubber"><color rgba="0.098 0.110 0.125 1"/></material>
+    <joint name="base_link_joint" type="fixed">
+      <parent link="base_footprint"/><child link="base_link"/><origin xyz="0 0 0.11559"/>
+    </joint>
+    <xacro:p37_module end="front" side="left" x="0.1275"/>
+    <xacro:p37_module end="front" side="right" x="0.1275"/>
+    <xacro:if value="${drive_mode == '4wd'}">
+      <xacro:p37_module end="rear" side="left" x="-0.1275"/>
+      <xacro:p37_module end="rear" side="right" x="-0.1275"/>
+    </xacro:if>
+  </xacro:macro>
+</robot>

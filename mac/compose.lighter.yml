@@ -1,0 +1,12 @@
+# Apply after docker/compose.yml. Requires Lighter's ARM64 GPU CDI device.
+services:
+  robot:
+    image: dieter-robot:lighter
+    build:
+      dockerfile: mac/Dockerfile
+      args:
+        DIETER_LIGHTER_RENDERING_IMAGE: ${DIETER_LIGHTER_RENDERING_IMAGE:-dieter-rendering:lighter}
+    devices:
+      - "lighter.sh/gpu=all"
+    environment:
+      DIETER_CAMERA_GL: egl

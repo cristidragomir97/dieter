@@ -102,7 +102,7 @@ def configure(context):
 
 def generate_launch_description():
     choices = {
-        "motor_type": ["115", "210", "315"], "drive_mode": ["2wd", "4wd"],
+        "motor_type": ["115", "210", "315", "37d"], "drive_mode": ["2wd", "4wd"],
         "face_plate": ["luxonis", "blank"],
         "world": ["test_room"], "slam": ["false", "true"], "nav": ["false", "true"],
         "odometry": ["wheel", "ground_truth"], "use_sim_time": ["true"],

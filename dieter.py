@@ -4,6 +4,7 @@
 import argparse
 import json
 import os
+import platform
 import subprocess
 import sys
 import time
@@ -13,8 +14,9 @@ from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parent
 COMPOSE = ["docker", "compose", "-f", "docker/compose.yml"]
+MAC_GPU_COMPOSE = ["-f", "mac/compose.lighter.yml"]
 SPECS = (
-    ("Motor", "DIETER_MOTOR", ("115", "210", "315"), ("DDSM115", "DDSM210", "DDSM315")),
+    ("Motor", "DIETER_MOTOR", ("115", "210", "315", "37d"), ("DDSM115", "DDSM210", "DDSM315", "Pololu 37D")),
     ("Drive", "DIETER_DRIVE", ("2wd", "4wd"), ("2WD with casters", "4WD skid steer")),
     (
         "Fascia",
@@ -132,6 +134,10 @@ def start(selection=None, headless=False, no_open=False):
     container = running_robot()
     current = container_environment(container) if container else {}
     command = list(COMPOSE)
+    if platform.system() == "Darwin":
+        # mac/Dockerfile layers GPU support onto the local ROS build.
+        compose("build", "robot")
+        command.extend(MAC_GPU_COMPOSE)
     if current.get("DIETER_NAV") == "1":
         command.extend(["-f", "docker/compose.nav.yml"])
     env = {**os.environ, **(selection or {})}
