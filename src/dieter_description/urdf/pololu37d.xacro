@@ -4,9 +4,9 @@
        Fixed and rotating masses are separated. See docs/masses.md. -->
   <xacro:include filename="pololu37d_inertia.xacro"/>
 
-  <xacro:macro name="p37_visual" params="part finish">
+  <xacro:macro name="p37_visual" params="part finish family:='37d'">
     <visual>
-      <geometry><mesh filename="package://dieter_description/meshes/37d/${part}.stl"/></geometry>
+      <geometry><mesh filename="package://dieter_description/meshes/${family}/${part}.stl"/></geometry>
       <material name="${finish}"/>
     </visual>
   </xacro:macro>
@@ -18,10 +18,10 @@
     </collision>
   </xacro:macro>
 
-  <xacro:macro name="p37_frame_side" params="y">
-    <xacro:p37_box xyz="0 ${y} -0.04379" size="0.32 0.02 0.02"/>
-    <xacro:p37_box xyz="0.17 ${y} -0.031895" size="0.02 0.02 0.04379"/>
-    <xacro:p37_box xyz="-0.17 ${y} -0.031895" size="0.02 0.02 0.04379"/>
+  <xacro:macro name="p37_frame_side" params="y lift:=0.0">
+    <xacro:p37_box xyz="0 ${y} ${-0.04379+lift}" size="0.32 0.02 0.02"/>
+    <xacro:p37_box xyz="0.17 ${y} ${-0.031895+lift/2}" size="0.02 0.02 ${0.04379-lift}"/>
+    <xacro:p37_box xyz="-0.17 ${y} ${-0.031895+lift/2}" size="0.02 0.02 ${0.04379-lift}"/>
   </xacro:macro>
 
   <!-- Approximate the lower tangent arcs with transverse cylinders. Leave
@@ -33,10 +33,10 @@
     </collision>
   </xacro:macro>
 
-  <xacro:macro name="p37_wrap" params="part sign">
-    <xacro:p37_visual part="${part}" finish="rigid"/>
-    <xacro:p37_box xyz="${sign*0.185} 0 -0.024795" size="0.010 0.2305 0.07559"/>
-    <xacro:p37_roll xyz="${sign*0.154} 0 -0.06259" radius="0.036" length="0.2305"/>
+  <xacro:macro name="p37_wrap" params="part sign family:='37d'">
+    <xacro:p37_visual part="${part}" finish="rigid" family="${family}"/>
+    <xacro:p37_box xyz="${sign*0.184} 0 -0.025795" size="0.008 0.2305 0.07759"/>
+    <xacro:p37_roll xyz="${sign*0.154} 0 -0.06459" radius="0.034" length="0.2305"/>
     <xacro:p37_roll xyz="${sign*0.1275} 0.070625 -0.07459" radius="0.024" length="0.08925"/>
     <xacro:p37_roll xyz="${sign*0.1275} -0.070625 -0.07459" radius="0.024" length="0.08925"/>
     <xacro:p37_box xyz="${sign*0.14075} 0.070625 -0.07919" size="0.0265 0.08925 0.0388"/>
@@ -47,16 +47,20 @@
     <xacro:p37_base_mass/>
     <xacro:p37_visual part="rails" finish="metal"/>
     <xacro:p37_visual part="pillars" finish="metal"/>
-    <xacro:p37_visual part="fasteners" finish="silver"/>
+    <xacro:p37_visual part="fasteners_${drive_mode}" finish="silver"/>
     <xacro:p37_frame_side y="0.09"/>
     <xacro:p37_frame_side y="-0.09"/>
+    <xacro:p37_chassis_shell drive_mode="${drive_mode}"/>
+  </xacro:macro>
+
+  <xacro:macro name="p37_chassis_shell" params="drive_mode family:='37d'">
     <xacro:if value="${drive_mode == '4wd'}">
-      <xacro:p37_wrap part="rear_4wd" sign="-1"/>
+      <xacro:p37_wrap part="rear_4wd" sign="-1" family="${family}"/>
     </xacro:if>
     <xacro:if value="${drive_mode == '2wd'}">
       <xacro:p37_visual part="rear_2wd" finish="rigid"/>
-      <xacro:p37_box xyz="-0.185 0 -0.020395" size="0.010 0.20 0.06679"/>
-      <xacro:p37_box xyz="-0.169 0 -0.05679" size="0.042 0.20 0.006"/>
+      <xacro:p37_box xyz="-0.184 0 -0.020645" size="0.008 0.20 0.06729"/>
+      <xacro:p37_box xyz="-0.168 0 -0.05804" size="0.040 0.20 0.0085"/>
     </xacro:if>
     <!-- Open centre of the frame leaves room above the Hogback tyres. -->
     <xacro:p37_box xyz="0 0.15 0" size="0.32 0.02 0.02"/>

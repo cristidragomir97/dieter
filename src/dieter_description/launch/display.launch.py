@@ -6,7 +6,7 @@ from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
 options = {
-    "motor_type": ["115", "210", "315", "37d"],
+    "motor_type": ["115", "210", "315", "37d", "brushless"],
     "drive_mode": ["2wd", "4wd"],
     "face_plate": ["luxonis", "blank"],
 }

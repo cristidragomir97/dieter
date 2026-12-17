@@ -13,11 +13,12 @@ from dieter_control import controller_parameters
 from dieter_sim.model import compile_model, config, mj
 from dieter_sim.observation import layout
 from dieter_sim.physics import wheel_command
+from dieter_sim.traction import advance
 from sensor_msgs.msg import JointState
 
 
 @pytest.mark.parametrize("motor,drive,plate", itertools.product(
-    ("115", "210", "315"), ("2wd", "4wd"), ("luxonis", "blank")
+    ("115", "210", "315", "37d", "brushless"), ("2wd", "4wd"), ("luxonis", "blank")
 ))
 def test_variant(motor, drive, plate):
     cfg = config(motor, drive, plate)
@@ -35,6 +36,17 @@ def test_variant(motor, drive, plate):
     visual = compile_model(cfg, True, urdf=urdf)
     assert layout(physics) == layout(visual)
     assert physics.nu == count
+    if motor == "brushless":
+        assert wheels["wheel_separation"] == pytest.approx(0.334)
+        assert wheels["wheel_radius"] == pytest.approx(0.048)
+        assert physics.actuator_ctrlrange[:, 1] == pytest.approx([4 * np.pi] * count)
+        assert physics.actuator_forcerange[:, 1] == pytest.approx([1.6] * count)
+        motion = mj.MjData(physics)
+        advance(physics, motion, 0.4)
+        motion.ctrl[:] = 4.0
+        advance(physics, motion, 1.0)
+        assert motion.qpos[0] > 0.1
+        assert np.max(np.abs(motion.qvel[physics.jnt_dofadr[physics.actuator_trnid[:, 0]]] - 4.0)) < 0.5
     assert physics.ncam == (plate == "luxonis")
     assert physics.body_mass.sum() == pytest.approx(
         sum(float(x.get("value")) for x in urdf.findall(".//mass")), abs=1e-6,

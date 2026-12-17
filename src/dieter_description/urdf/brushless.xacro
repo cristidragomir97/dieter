@@ -1,0 +1,58 @@
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- Brushless CAD, exported by export_brushless.py in SI units.
+       255 mm wheelbase, 334 mm driven track, 96 x 24 mm Hogbacks.
+       Upper frame and caster joints share the 37D geometry. -->
+  <xacro:include filename="brushless_inertia.xacro"/>
+
+  <xacro:macro name="m42_frame" params="drive_mode">
+    <xacro:m42_base_mass/>
+    <xacro:p37_visual part="lower_frame" finish="metal" family="brushless"/>
+    <xacro:p37_visual part="fasteners_${drive_mode}" finish="silver" family="brushless"/>
+    <xacro:p37_frame_side y="0.09" lift="0.0095"/>
+    <xacro:p37_frame_side y="-0.09" lift="0.0095"/>
+    <xacro:p37_chassis_shell drive_mode="${drive_mode}" family="brushless"/>
+  </xacro:macro>
+
+  <xacro:macro name="m42_module" params="end side x">
+    <xacro:property name="sign" value="${1 if side == 'left' else -1}"/>
+    <xacro:property name="prefix" value="${end}_${side}"/>
+    <xacro:property name="axle" value="${x} ${sign*0.167} -0.06759"/>
+    <link name="${prefix}_mount">
+      <xacro:call macro="m42_${side}_mount_mass"/>
+      <xacro:p37_visual part="${side}_motor" finish="dark" family="brushless"/>
+      <xacro:p37_visual part="${side}_gearbox" finish="metal" family="brushless"/>
+      <xacro:p37_visual part="${side}_bracket" finish="rigid" family="brushless"/>
+      <!-- Motor centre is 23 mm inboard of the wheel plus half of the 135.3 mm body. -->
+      <xacro:p37_roll xyz="0 ${-sign*0.09065} 0" radius="0.021" length="0.1353"/>
+      <xacro:p37_roll xyz="0 ${-sign*0.02025} 0" radius="0.0228" length="0.0055"/>
+      <xacro:p37_box xyz="0 ${-sign*0.076} 0.0198" size="0.0402 0.028 0.007"/>
+    </link>
+    <joint name="${prefix}_mount_joint" type="fixed">
+      <parent link="base_link"/><child link="${prefix}_mount"/><origin xyz="${axle}"/>
+    </joint>
+    <link name="${prefix}_wheel">
+      <xacro:call macro="m42_${side}_wheel_mass"/>
+      <xacro:p37_visual part="${side}_tyre" finish="p37_rubber"/>
+      <xacro:p37_visual part="${side}_rim" finish="rigid"/>
+      <xacro:p37_visual part="${side}_hub" finish="hub" family="brushless"/>
+      <xacro:p37_roll xyz="0 0 0" radius="0.048" length="0.024"/>
+    </link>
+    <joint name="${prefix}_wheel_joint" type="continuous">
+      <parent link="base_link"/><child link="${prefix}_wheel"/>
+      <origin xyz="${axle}"/><axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="m42_drive" params="drive_mode">
+    <material name="p37_rubber"><color rgba="0.098 0.110 0.125 1"/></material>
+    <joint name="base_link_joint" type="fixed">
+      <parent link="base_footprint"/><child link="base_link"/><origin xyz="0 0 0.11559"/>
+    </joint>
+    <xacro:m42_module end="front" side="left" x="0.1275"/>
+    <xacro:m42_module end="front" side="right" x="0.1275"/>
+    <xacro:if value="${drive_mode == '4wd'}">
+      <xacro:m42_module end="rear" side="left" x="-0.1275"/>
+      <xacro:m42_module end="rear" side="right" x="-0.1275"/>
+    </xacro:if>
+  </xacro:macro>
+</robot>

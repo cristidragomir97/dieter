@@ -43,7 +43,7 @@ def create_nodes(context):
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("description_file"),
-        DeclareLaunchArgument("motor_type", default_value="115", choices=["115", "210", "315", "37d"]),
+        DeclareLaunchArgument("motor_type", default_value="115", choices=["115", "210", "315", "37d", "brushless"]),
         DeclareLaunchArgument("drive_mode", default_value="2wd", choices=["2wd", "4wd"]),
         DeclareLaunchArgument("face_plate", default_value="luxonis", choices=["luxonis", "blank"]),
         DeclareLaunchArgument("odometry", default_value="wheel", choices=["wheel", "ground_truth"]),

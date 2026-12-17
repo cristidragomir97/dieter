@@ -137,21 +137,28 @@ def scene(cfg, visual=True, *, urdf=None):
             if j.get("type") not in {"fixed", "continuous"}:
                 raise ValueError(f"Unsupported joint type: {j.get('type')}")
             if j.get("type") == "continuous":
+                driven = n.endswith("_wheel")
+                # Estimated inertia reflected through the 25:1 gearbox.
+                # A bare wheel with the M42 torque cap oscillates at the 4WD step size.
+                armature = "0.0008" if driven and cfg["motor_type"] == "brushless" else "0.00001"
                 el(
                     body,
                     "joint",
                     name=j.get("name"),
                     axis=j.find("axis").get("xyz"),
                     damping="0.001",
-                    armature="0.00001",
+                    armature=armature,
                 )
-                if n.endswith("_wheel"):
+                if driven:
                     torque, rpm = {
                         "115": (0.96, 115),
                         "210": (0.25, 98),
                         "315": (0.55, 200),
                         # Pololu 4753 at 12 V, maximum efficiency operating point.
                         "37d": (2.2 * 0.0980665, 180),
+                        # StepperOnline's 25:1 table lists 1.6 Nm, below the
+                        # 1.9 Nm product headline. Use the lower value in sim.
+                        "brushless": (1.60, 120),
                     }[cfg["motor_type"]]
                     limit = rpm * math.pi / 30
                     el(

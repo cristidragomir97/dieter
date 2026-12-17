@@ -3,11 +3,16 @@
 <xacro:arg name="drive_mode" default="2wd"/>
 <xacro:arg name="face_plate" default="luxonis"/>
 <xacro:include filename="pololu37d.xacro"/>
-<xacro:property name="geared" value="${'$(arg motor_type)' == '37d'}"/>
-<xacro:property name="motor" value="${'37d' if geared else int('$(arg motor_type)')}"/>
+<xacro:include filename="brushless.xacro"/>
+<xacro:property name="motor_option" value="${str('$(arg motor_type)')}"/>
+<xacro:property name="geared" value="${motor_option in ['37d', 'brushless']}"/>
+<xacro:property name="brushless" value="${motor_option == 'brushless'}"/>
+<xacro:property name="motor" value="${motor_option if geared else int(motor_option)}"/>
+<xacro:property name="geared_family" value="${'brushless' if brushless else '37d'}"/>
+<xacro:property name="mass_prefix" value="${'m42' if brushless else 'p37'}"/>
 <xacro:property name="drive" value="$(arg drive_mode)"/>
 <xacro:property name="plate" value="$(arg face_plate)"/>
-<xacro:if value="${motor not in [115,210,315,'37d'] or drive not in ['2wd','4wd'] or plate not in ['blank','luxonis']}">
+<xacro:if value="${motor not in [115,210,315,'37d','brushless'] or drive not in ['2wd','4wd'] or plate not in ['blank','luxonis']}">
   <xacro:invalid_configuration/>
 </xacro:if>
 <xacro:property name="motor_kg" value="${0.765 if motor==115 else (0.260 if motor==210 else 0.349)}"/>
@@ -26,7 +31,7 @@
 <link name="equipment"><xacro:box_mass m="1.25" x="0.22" y="0.15" z="0.05"/></link>
 <joint name="equipment_joint" type="fixed"><parent link="base_link"/><child link="equipment"/><origin xyz="0 0 -0.035"/></joint>
 <xacro:if value="${geared}">
-  <link name="fixed_prints"><xacro:call macro="p37_fixed_${drive}_mass"/></link>
+  <link name="fixed_prints"><xacro:call macro="${mass_prefix}_fixed_${drive}_mass"/></link>
   <joint name="fixed_prints_joint" type="fixed"><parent link="base_link"/><child link="fixed_prints"/><origin xyz="0 0 0"/></joint>
 </xacro:if>
 <xacro:unless value="${geared}">
@@ -50,12 +55,20 @@
   <inertia ixx="0.0221822871" iyy="0.0279584813" izz="0.0469861960" ixy="1.963835e-9" ixz="0.0001039764" iyz="-1.398298e-10"/></inertial>
   </xacro:unless>
   <xacro:if value="${geared}">
-    <xacro:p37_frame drive_mode="${drive}"/>
+    <xacro:if value="${brushless}">
+      <xacro:m42_frame drive_mode="${drive}"/>
+    </xacro:if>
+    <xacro:unless value="${brushless}">
+      <xacro:p37_frame drive_mode="${drive}"/>
+    </xacro:unless>
   </xacro:if>
   <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_0.stl"/></geometry><material name="silver"/></visual>
   <collision><origin xyz="-0.0000000 -0.0000000 0.0114999" rpy="0 0 0"/><geometry><box size="0.3600000 0.3150001 0.0030000"/></geometry></collision>
-  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_1.stl"/></geometry><material name="metal"/></visual>
+  <xacro:if value="${geared}">
+    <xacro:p37_visual part="main_frame" finish="metal"/>
+  </xacro:if>
   <xacro:unless value="${geared}">
+  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_1.stl"/></geometry><material name="metal"/></visual>
   <collision><origin xyz="0.0000000 0.0000000 -0.0000000" rpy="0 0 0"/><geometry><box size="0.3600000 0.3200000 0.0200000"/></geometry></collision>
   </xacro:unless>
   <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_2.stl"/></geometry><material name="metal"/></visual>
@@ -66,10 +79,15 @@
   </xacro:unless>
   <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_4.stl"/></geometry><material name="rigid"/></visual>
   <collision><origin xyz="0.1203500 0.0000000 -0.0014566" rpy="0 0 0"/><geometry><box size="0.0688000 0.1095000 0.0229131"/></geometry></collision>
-  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_5.stl"/></geometry><material name="tpu"/></visual>
-  <collision><origin xyz="0.1724999 0.1525000 0.0040001" rpy="0 0 0"/><geometry><box size="0.0349999 0.0350000 0.0280000"/></geometry></collision>
-  <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_6.stl"/></geometry><material name="tpu"/></visual>
-  <collision><origin xyz="0.1725000 -0.1525000 0.0040000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0280000"/></geometry></collision>
+  <xacro:if value="${geared}">
+    <xacro:p37_visual part="front_bumpers" finish="tpu"/>
+  </xacro:if>
+  <xacro:unless value="${geared}">
+    <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_5.stl"/></geometry><material name="tpu"/></visual>
+    <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_6.stl"/></geometry><material name="tpu"/></visual>
+  </xacro:unless>
+  <collision><origin xyz="0.1725 0.1525 ${0 if geared else 0.004}" rpy="0 0 0"/><geometry><box size="0.035 0.035 ${0.036 if geared else 0.028}"/></geometry></collision>
+  <collision><origin xyz="0.1725 -0.1525 ${0 if geared else 0.004}" rpy="0 0 0"/><geometry><box size="0.035 0.035 ${0.036 if geared else 0.028}"/></geometry></collision>
   <xacro:unless value="${geared}">
   <visual><geometry><mesh filename="package://dieter_description/meshes/base_link_7.stl"/></geometry><material name="metal"/></visual>
   <collision><origin xyz="0.1700000 -0.0900000 -0.0425000" rpy="0 0 0"/><geometry><box size="0.0200000 0.0200000 0.0650000"/></geometry></collision>
@@ -95,8 +113,8 @@
 <xacro:if value="${plate == 'luxonis'}">
 <link name="camera_plate">
   <xacro:if value="${geared}">
-    <xacro:p37_luxonis_mass/>
-    <xacro:p37_wrap part="luxonis" sign="1"/>
+    <xacro:call macro="${mass_prefix}_luxonis_mass"/>
+    <xacro:p37_wrap part="luxonis" sign="1" family="${geared_family}"/>
   </xacro:if>
   <xacro:unless value="${geared}">
   <xacro:box_mass m="0.14" x="0.0400000" y="0.2300000" z="0.0980001" xyz="0.1700000 0.0000000 -0.0360000"/>
@@ -113,15 +131,15 @@
   <visual><geometry><mesh filename="package://dieter_description/meshes/camera_link_1.stl"/></geometry><material name="hub"/></visual>
   <collision><origin xyz="0.0081760 0.0000001 -0.0000011" rpy="0 0 0"/><geometry><box size="0.0005999 0.0878839 0.0251816"/></geometry></collision>
 </link>
-<joint name="camera_link_joint" type="fixed"><parent link="base_link"/><child link="camera_link"/><origin xyz="0.1791250 -0.0000238 -0.0310389" rpy="0 0 0"/></joint>
+<joint name="camera_link_joint" type="fixed"><parent link="base_link"/><child link="camera_link"/><origin xyz="${0.177125 if geared else 0.179125} -0.0000238 -0.0310389" rpy="0 0 0"/></joint>
 <link name="camera_optical_frame"/>
 <joint name="camera_optical_frame_joint" type="fixed"><parent link="camera_link"/><child link="camera_optical_frame"/><origin xyz="0 0 0" rpy="-1.570796327 0 -1.570796327"/></joint>
 </xacro:if>
 <xacro:if value="${plate == 'blank'}">
 <link name="blank_plate">
   <xacro:if value="${geared}">
-    <xacro:p37_blank_mass/>
-    <xacro:p37_wrap part="blank" sign="1"/>
+    <xacro:call macro="${mass_prefix}_blank_mass"/>
+    <xacro:p37_wrap part="blank" sign="1" family="${geared_family}"/>
   </xacro:if>
   <xacro:unless value="${geared}">
   <xacro:box_mass m="0.15" x="0.0400000" y="0.2300000" z="0.0955000" xyz="0.1700000 0.0000000 -0.0372500"/>
@@ -134,15 +152,23 @@
 <xacro:if value="${drive == '4wd'}">
 <link name="rear_bumpers">
   <xacro:box_mass m="0.04" x="0.035" y="0.31" z="0.028" xyz="-0.1725 0 0.004"/>
-  <visual><geometry><mesh filename="package://dieter_description/meshes/rear_bumpers_0.stl"/></geometry><material name="tpu"/></visual>
-  <collision><origin xyz="-0.1724999 0.1525000 0.0040001" rpy="0 0 0"/><geometry><box size="0.0349999 0.0350000 0.0280000"/></geometry></collision>
-  <visual><geometry><mesh filename="package://dieter_description/meshes/rear_bumpers_1.stl"/></geometry><material name="tpu"/></visual>
-  <collision><origin xyz="-0.1725000 -0.1525000 0.0040000" rpy="0 0 0"/><geometry><box size="0.0350000 0.0350000 0.0280000"/></geometry></collision>
+  <xacro:if value="${geared}">
+    <xacro:p37_visual part="rear_bumpers" finish="tpu"/>
+  </xacro:if>
+  <xacro:unless value="${geared}">
+    <visual><geometry><mesh filename="package://dieter_description/meshes/rear_bumpers_0.stl"/></geometry><material name="tpu"/></visual>
+    <visual><geometry><mesh filename="package://dieter_description/meshes/rear_bumpers_1.stl"/></geometry><material name="tpu"/></visual>
+  </xacro:unless>
+  <collision><origin xyz="-0.1725 0.1525 ${0 if geared else 0.004}" rpy="0 0 0"/><geometry><box size="0.035 0.035 ${0.036 if geared else 0.028}"/></geometry></collision>
+  <collision><origin xyz="-0.1725 -0.1525 ${0 if geared else 0.004}" rpy="0 0 0"/><geometry><box size="0.035 0.035 ${0.036 if geared else 0.028}"/></geometry></collision>
 </link>
 <joint name="rear_bumpers_joint" type="fixed"><parent link="base_link"/><child link="rear_bumpers"/><origin xyz="0.0000000 0.0000000 0.0000000" rpy="0 0 0"/></joint>
 </xacro:if>
-<xacro:if value="${geared}">
+<xacro:if value="${motor == '37d'}">
   <xacro:p37_drive drive_mode="${drive}"/>
+</xacro:if>
+<xacro:if value="${brushless}">
+  <xacro:m42_drive drive_mode="${drive}"/>
 </xacro:if>
 <xacro:if value="${motor == 115 or geared}">
 <xacro:if value="${drive == '2wd'}">

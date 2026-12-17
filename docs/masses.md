@@ -8,12 +8,12 @@ The `37d` option uses the wrapped design in `NEW_MOTORS/wrap37.py`. In the CAD w
 
 The inverted brackets sit below the raised rails. With 43.79 mm pillars the aluminium frame weighs 1.966986 kg. The wheel centres are 131.5375 mm either side of the centreline and 127.5 mm ahead of or behind the chassis centre. The 2WD rear casters pivot 170 mm behind the centre. The rails clear the floor by 61.8 mm. The fascia wraps under each driven axle with 17 mm nominal ground clearance and 4.29 mm to the swept tyre envelope. These CAD gaps exclude deformation, runout and tolerances.
 
-The collision model uses boxes and transverse cylinders to approximate the curved shells. The 2WD rear fascia is short. The blank front is the 4WD rear wrap rotated to face forward. Both front options and the fixed rear fascia, front bumpers and LiDAR bracket use an assumed effective printed density of 0.50 g/cm³ including infill. This gives 140.4 g for the Luxonis fascia and 151.3 g for a blank wrap. Replace the estimate with slicer or scale data when available.
+The collision model uses boxes and transverse cylinders to approximate the curved shells. The 2WD rear fascia is short. The blank front shares the front mounting bosses and omits the camera recess and apertures. Both front options and the fixed rear fascia, front bumpers and LiDAR bracket use an assumed effective printed density of 0.50 g/cm³ including infill. This gives 135.0 g for the Luxonis fascia and 143.3 g for a blank wrap. Replace the estimate with slicer or scale data when available.
 
 | Simulated mass | Luxonis | Blank |
 |---|---:|---:|
-| 37D 2WD | 4.614 kg | 4.535 kg |
-| 37D 4WD | 5.031 kg | 4.952 kg |
+| 37D 2WD | 4.712 kg | 4.631 kg |
+| 37D 4WD | 5.091 kg | 5.009 kg |
 
 | Part | Mass per corner | Basis |
 |---|---:|---|
@@ -22,7 +22,7 @@ The collision model uses boxes and transverse cylinders to approximate the curve
 | [Sonic hub 1309-0016-1006](https://www.gobilda.com/1309-series-sonic-hub-6mm-d-bore/) | 9.6 g | 6 mm D bore |
 | Stock bracket and 0.5 mm shim | 15.51 g | CAD volume at 2.70 g/cm³ |
 
-Each mount carries 217.21 g, including the stationary motor body. The rotating link carries 94.90 g including the exposed shaft, estimated as 3.30 g of steel and deducted from the motor mass. The exporter distributes each remaining component mass uniformly over its CAD solids. Gear and rotor inertia are unresolved. The 50A tyre uses the same uncalibrated contact model as the other tyres. The model omits the mass of the fascia fasteners.
+Each mount carries 217.21 g, including the stationary motor body. The rotating link carries 94.90 g including the exposed shaft, estimated as 3.30 g of steel and deducted from the motor mass. The exporter distributes each remaining component mass uniformly over its CAD solids. Gear and rotor inertia are unresolved. The 50A tyre uses the same uncalibrated contact model as the other tyres. The model includes the M5 trim and caster fasteners using steel density and unthreaded CAD envelopes.
 
 MuJoCo uses the reference motor's maximum efficiency point (180 rpm, 2.2 kgf·cm or about 0.216 N·m) as provisional independent speed and torque caps. The STEP file does not establish a winding or a unique gear ratio. These caps approximate the drive for simulation. They are not a measured torque curve or a continuous duty rating.
 

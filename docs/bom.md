@@ -20,10 +20,10 @@ We recommend Pololu 37D **24 V brushed DC motors with quadrature encoders**. All
 
 | Ratio | Pololu encoder model | No-load speed | 2WD payload | 4WD payload | 2WD current at 10 kg | 4WD current at 10 kg | USD per motor |
 |---|---|---:|---:|---:|---:|---:|---:|
-| 50:1 | [#4693](https://www.pololu.com/product/4693) | 1.01 m/s | 4.6 kg | 13.3 kg | 0.62 A | 0.37 A | $60.95 |
-| 70:1 | [#4694](https://www.pololu.com/product/4694) | 0.70 m/s | 7.8 kg | 19.7 kg | 0.48 A | 0.30 A | $60.95 |
-| 100:1 | [#4695](https://www.pololu.com/product/4695) | 0.50 m/s | 10.9 kg | 26.1 kg | 0.41 A | 0.26 A | $60.95 |
-| 131:1 | [#4696](https://www.pololu.com/product/4696) | 0.40 m/s | 13.2 kg | 30.6 kg | 0.35 A | 0.23 A | $60.95 |
+| 50:1 | [#4693](https://www.pololu.com/product/4693) | 1.01 m/s | 4.5 kg | 13.3 kg | 0.62 A | 0.37 A | $60.95 |
+| 70:1 | [#4694](https://www.pololu.com/product/4694) | 0.70 m/s | 7.7 kg | 19.6 kg | 0.49 A | 0.30 A | $60.95 |
+| 100:1 | [#4695](https://www.pololu.com/product/4695) | 0.50 m/s | 10.8 kg | 26.0 kg | 0.41 A | 0.26 A | $60.95 |
+| 131:1 | [#4696](https://www.pololu.com/product/4696) | 0.40 m/s | 13.1 kg | 30.5 kg | 0.35 A | 0.23 A | $60.95 |
 
 Speed is calculated from no-load RPM on the 96 mm Hogbacks. Payload and current estimates use a steady, straight 5° climb. Current is per motor at a common 10 kg payload for comparison. The payload calculation uses half the estimated available torque as a reserve for starts and other loads. The 50:1 and 70:1 fall below the 10 kg target in 2WD with that reserve. See the calculation notes for the assumptions and hardware limits. [Calculation and assumptions](masses.md#24-v-hardware-estimates)
 
@@ -41,10 +41,29 @@ The CAD and simulator reference is the 12 V Pololu #4753. The simulation uses on
 | Motor face shim | 2 for 2WD, 4 for 4WD | 0.5 mm aluminium, one per bracket |
 | Front fascia | 1 | Print the blank or Luxonis version |
 | Rear fascia | 1 | Print the version for your drive layout |
-| Corner bumper | 4 | Graphite TPU |
-| Caster mount | 2 for 2WD | One printed mount per caster |
+| Corner bumper | 4 | Graphite TPU, 36 mm high and centred on the upper extrusion |
+| Caster carrier | 2 for 2WD | Rigid printed carrier below each rear bumper |
 | LiDAR mount | 1 with LiDAR | Printed mount for the deck |
-| Fascia lip fastener set | 4 | M4 × 12 countersunk screw and matching slot nut |
+
+### Fascia, bumper and caster fasteners
+
+| Joint | Fastener | 2WD | 4WD |
+|---|---|---:|---:|
+| Fascia to lower rail | M5 × 8 socket-head screw and slot nut | 4 | 4 |
+| Bumper to upper rail | M5 × 10 socket-head screw and slot nut | 4 | 4 |
+| Fascia face to upper crossmember | M5 × 8 socket-head screw and slot nut | 4 | 4 |
+| Bumper face to side rail end | M5 × 12 socket-head screw and M5 × 0.8 wire thread insert | 4 | 4 |
+| Caster carrier to upper frame | M5 × 35 socket-head screw and slot nut | 4 | 0 |
+
+The fascia projects 8 mm past the upper crossmember and has an 8.5 mm mounting lip. Fit the lip screws from below through the access holes. The face screws enter the respective upper crossmember slots. The front plates and 4WD rear fascia have 212 mm between face screw centres. The narrower 2WD rear fascia has 180 mm between centres.
+
+Each bumper has a side screw and an end-facing screw. The end screw uses a 1D wire thread insert in the end bore of the side rail. Prepare the extrusion with the drill and STI tap specified by the chosen insert kit. CAD represents the installed insert as a smooth sleeve. [Böllhoff insert catalogue](https://www.visseriefixations.fr/media/emails/catalogues-pdf/fixnvis/Bollhoff/HELICOIL-plus.pdf#page=18)
+
+On 2WD, fit the caster carriers before inserting the caster stems. The carrier bosses pass through the TPU to seat against the frame.
+
+Both rear fascias have three rows of eight **Ø3.5 mm through-holes on 20 mm centres**. The columns line up with the deck at ±10, ±30, ±50 and ±70 mm across the chassis. The top row sits on the upper extrusion centreline and takes M3 slot nuts. The lower rows sit 20 and 40 mm below it and are accessible from behind the fascia. Choose screw length for the fascia and accessory thickness. [ORP hole pattern](https://openroboticplatform.com/designrules)
+
+The CAD uses a nominal M5 nut envelope for the measured extrusion slot. Check the actual nut width, depth and insertion method against your extrusion before ordering. Screw lengths are measured under the head. [M5 socket-head dimensions](https://media.distrelec.com/Web/Downloads/_t/ds/1003763_eng_tds.pdf#page=1)
 
 Allow separately for wheel screws, frame hardware and the fasteners for your caster and sensor mounts. Use the CAD for cut lengths and fit. [Chassis dimensions and mass notes](masses.md#pololu-37d)
 

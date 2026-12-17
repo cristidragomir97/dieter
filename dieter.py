@@ -16,7 +16,11 @@ ROOT = Path(__file__).resolve().parent
 COMPOSE = ["docker", "compose", "-f", "docker/compose.yml"]
 MAC_GPU_COMPOSE = ["-f", "mac/compose.lighter.yml"]
 SPECS = (
-    ("Motor", "DIETER_MOTOR", ("115", "210", "315", "37d"), ("DDSM115", "DDSM210", "DDSM315", "Pololu 37D")),
+    (
+        "Motor", "DIETER_MOTOR",
+        ("115", "210", "315", "37d", "brushless"),
+        ("DDSM115", "DDSM210", "DDSM315", "Pololu 37D", "Brushless"),
+    ),
     ("Drive", "DIETER_DRIVE", ("2wd", "4wd"), ("2WD with casters", "4WD skid steer")),
     (
         "Fascia",

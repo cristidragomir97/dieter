@@ -10,11 +10,19 @@ Run `./dieter.py` and select **Configure and start**. To launch a specific build
 DIETER_MOTOR=37d DIETER_DRIVE=4wd DIETER_FACE_PLATE=blank ./dieter.py start
 ```
 
-| Setting | Values for the Pololu build | ROS 2 launch argument |
+| Setting | Values | ROS 2 launch argument |
 |---|---|---|
-| `DIETER_MOTOR` | `37d` | `motor_type:=37d` |
+| `DIETER_MOTOR` | `37d` (Pololu), `brushless` (StepperOnline M42), `115`, `210`, `315` | `motor_type` |
 | `DIETER_DRIVE` | `2wd`, `4wd` | `drive_mode:=2wd`, `drive_mode:=4wd` |
 | `DIETER_FACE_PLATE` | `luxonis`, `blank` | `face_plate:=luxonis`, `face_plate:=blank` |
+
+To launch the Brushless CAD variant with its Luxonis fascia, run:
+
+```sh
+DIETER_MOTOR=brushless DIETER_DRIVE=4wd DIETER_FACE_PLATE=luxonis ./dieter.py start
+```
+
+Choose `2wd` for front-wheel drive with rear casters. Brushless uses the 334 mm driven-wheel track, 255 mm wheelbase and 96 mm Hogbacks from the CAD. MuJoCo uses 120 rpm and a 1.6 N·m per-wheel cap from the manufacturer's 25:1 table. The `ros2_control` interfaces run the simulator. Physical motor control requires an external BLDC controller and a driver. [StepperOnline motor specifications](https://www.omc-stepperonline.com/24v-30w-120rpm-geared-brushless-dc-motor-1-90nm-269-06oz-in-25-1-planetary-gearbox-m42b30-24p-30s-g42-25s1)
 
 ## Keyboard control
 
